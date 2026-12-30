@@ -4,7 +4,7 @@
    Ohne Verbindung zählt vorübergehend nur dieses Gerät, das Ergebnis wird später nachgetragen. */
 const Liste = (() => {
   const MERK = 'katzenturm.v1';
-  const DATENBANK = '';   // Adresse der Datenbank, nicht geheim
+  const DATENBANK = 'https://katzenturm-f30cd-default-rtdb.europe-west1.firebasedatabase.app';   // Adresse der Datenbank, nicht geheim
   const API = DATENBANK.replace(/\/+$/, '') + '/rekorde';
   let zustand = 'laedt', fern = [], melde = () => {};
 

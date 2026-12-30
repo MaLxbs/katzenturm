@@ -6,10 +6,26 @@
         ".write": "newData.exists() && (!data.exists() || newData.child('cm').val() > data.child('cm').val())",
         ".validate": "$id.length <= 40 && newData.hasChildren(['name', 'cm', 'katzen', 'am'])",
         "name": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 32" },
-        "cm": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 30000 && newData.val() <= newData.parent().child('katzen').val() * 60" },
+        "cm": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 30000 && newData.val() <= newData.parent().child('katzen').val() * 100" },
         "katzen": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 1000" },
         "am": { ".validate": "newData.val() === now" },
         "$sonst": { ".validate": false }
+      }
+    },
+    "sprueche": {
+      ".read": true,
+      "$id": {
+        ".write": "newData.exists() && (!data.exists() || newData.child('cm').val() > data.child('cm').val())",
+        ".validate": "newData.hasChildren(['text', 'cm'])",
+        "text": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 80" },
+        "cm": { ".validate": "newData.val() === root.child('rekorde').child($id).child('cm').val()" },
+        "$sonst": { ".validate": false }
+      }
+    },
+    "angriffe": {
+      ".read": true,
+      "$id": {
+        ".write": "$id.length <= 50 && ((!data.exists() && newData.val() === 1) || (data.exists() && newData.val() === data.val() + 1))"
       }
     }
   }
