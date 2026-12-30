@@ -1,0 +1,87 @@
+'use strict';
+/* Gemeinsame Bestenliste in einer Firebase Realtime Database, ohne Anmeldung.
+   rekorde/<schluessel> = {name, cm, katzen, am}. Die Regeln in firebase-regeln.json lassen nur höhere Türme durch.
+   Ohne Verbindung zählt vorübergehend nur dieses Gerät, das Ergebnis wird später nachgetragen. */
+const Liste = (() => {
+  const MERK = 'katzenturm.v1';
+  const DATENBANK = '';   // Adresse der Datenbank, nicht geheim
+  const API = DATENBANK.replace(/\/+$/, '') + '/rekorde';
+  let zustand = 'laedt', fern = [], melde = () => {};
+
+  const sauber = x => [...String(x ?? '')
+    .replace(/[\u0000-\u001f\u007f-\u009f\u00ad\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g, '')
+    .replace(/\s+/g, ' ').trim()].slice(0, 16).join('').trim();
+
+  function schluessel(name) {
+    const n = sauber(name).normalize('NFC').toLocaleLowerCase('de');
+    let h = 5381; for (const z of n) h = (Math.imul(h, 33) ^ z.codePointAt(0)) >>> 0;
+    const kurz = n.normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 20);
+    return (kurz || 'x') + '-' + h.toString(36);
+  }
+
+  /* ---- Merkzettel dieses Geräts: letzter Name, Namen zum Antippen, eigene Bestwerte, noch nicht geteilte Ergebnisse, Ton ---- */
+  let merk = { name: '', namen: [], beste: {}, offen: {}, laut: true };
+  try { merk = Object.assign(merk, JSON.parse(localStorage.getItem(MERK) || '{}')); } catch { /* gesperrt */ }
+  const sichern = () => { try { localStorage.setItem(MERK, JSON.stringify(merk)); } catch { /* gesperrt */ } };
+
+  const putzen = (id, v) => {
+    const name = sauber(v && v.name), cm = Math.round(Number(v && v.cm));
+    return name && cm > 0 && cm < 1e6 ? { id, name, cm, katzen: Math.max(0, Math.round(Number(v.katzen)) || 0), am: Number(v.am) || 0 } : null;
+  };
+  const ordnung = (a, b) => b.cm - a.cm || a.am - b.am;
+  const hier = () => Object.entries(merk.beste).map(([id, v]) => putzen(id, v)).filter(Boolean).sort(ordnung);
+  const zeilen = () => zustand === 'live' ? fern : hier();
+
+  async function lesen() {
+    const r = await fetch(API + '.json', { cache: 'no-store' }); if (!r.ok) throw new Error(r.status);
+    uebernehmen(Object.values(await r.json() || {}));
+  }
+  async function schreiben(e) {
+    if (!DATENBANK) return 'lokal';
+    const id = schluessel(e.name), besser = () => { const z = fern.find(x => x.id === id); return !z || z.cm < e.cm; };
+    for (let versuch = 0; versuch < 2; versuch++) {
+      try {
+        await lesen(); if (!besser()) return 'schonda';
+        const r = await fetch(`${API}/${id}.json`, { method: 'PUT', body: JSON.stringify({ name: e.name, cm: e.cm, katzen: e.katzen, am: { '.sv': 'timestamp' } }) });
+        if (r.ok) { await lesen(); return 'geteilt'; }
+      } catch { /* kein Netz */ }
+      await new Promise(w => setTimeout(w, 400 + Math.random() * 700));
+    }
+    return 'fehler';
+  }
+
+  /* Antwort: geteilt | schonda | nurlesen | lokal | fehler. Verglichen wird immer mit der gemeinsamen Liste,
+     damit nach dem Löschen eines Eintrags auch ein niedrigerer neuer Turm wieder zählt. */
+  async function speichern(e) {
+    const id = schluessel(e.name), alt = merk.beste[id];
+    if (!alt || alt.cm < e.cm) { merk.beste[id] = e; sichern(); }
+    const da = zustand === 'live' && fern.find(z => z.id === id);
+    if (da && da.cm >= e.cm) return 'schonda';
+    const erg = await schreiben(e);
+    if (erg === 'fehler' || erg === 'lokal') { const o = merk.offen[id]; if (!o || o.cm < e.cm) merk.offen[id] = e; } else delete merk.offen[id];
+    sichern(); return erg;
+  }
+
+  async function nachtragen() { for (const e of Object.values(merk.offen)) await speichern(e); }
+
+  function uebernehmen(liste) {
+    if (!Array.isArray(liste)) return;
+    fern = liste.map(v => putzen(schluessel(v && v.name), v)).filter(Boolean).sort(ordnung);
+    const neu = zustand !== 'live'; zustand = 'live'; if (neu) nachtragen(); melde();
+  }
+  async function holen() {
+    try { if (!DATENBANK) throw 0; await lesen(); }
+    catch { if (zustand === 'laedt') { zustand = 'weg'; melde(); } }
+  }
+  function start(beiAenderung) {
+    melde = beiAenderung; melde(); holen();
+    setInterval(() => { if (!document.hidden) holen(); }, 20000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) holen(); });
+  }
+
+  return {
+    start, zeilen, speichern, sauber, schluessel, sichern, merk,
+    bestwert: name => { const id = schluessel(name), f = fern.find(z => z.id === id), l = merk.beste[id]; return zustand === 'live' ? (f ? f.cm : 0) : Math.max(f ? f.cm : 0, l ? l.cm : 0); },
+    get zustand() { return zustand; }, darf: true, darfOrdnen: false,
+  };
+})();
