@@ -126,7 +126,7 @@ const Kulisse = (() => {
     if (F.kam < 700) bei(c, F, 0, 0, .85, () => male(c, hecke));
     if (F.kam < 700) bei(c, F, 0, 0, 1, () => male(c, wiese));
     if (F.kam < 800) bei(c, F, 87, -12, 1, () => giraffe(c, t, S.hoehe));
-    if (F.kam < 300) { bei(c, F, -44, -15, 1, () => male(c, ZWERG)); bei(c, F, 41, -19, 1, () => male(c, NAPF)); }
+    if (F.kam < 300 && !S.hof) { bei(c, F, -44, -15, 1, () => male(c, ZWERG)); bei(c, F, 41, -19, 1, () => male(c, NAPF)); }
     if (nah(F, 850, 1, 60)) {
       const ab = S.vogelAb ? t - S.vogelAb : 0;
       bei(c, F, 0, 850, 1, () => { c.strokeStyle = '#0d2b33'; c.lineWidth = .9; c.beginPath(); c.moveTo(-420, -40); c.quadraticCurveTo(0, 34, 420, -40); c.stroke(); });
@@ -139,5 +139,15 @@ const Kulisse = (() => {
   const KISSEN = P([['rgba(13,43,51,.2)', E(0, 15.500, 35, 3.400)], ['#ffcf2b', E(-33, 5, 3) + E(33, 5, 3)], ['#c23122', 'M-32 5C-32 -2 -23 -5.500 0 -5.500C23 -5.500 32 -2 32 5C32 13 23 16 0 16C-23 16 -32 13 -32 5Z'], ['#ea4a37', 'M-32 5C-32 -2 -23 -5.500 0 -5.500C23 -5.500 32 -2 32 5C24 9.500 12 10.500 0 10.500C-12 10.500 -24 9.500 -32 5Z'],
     ['#ff8f78', 'M-26 0C-20 -3.600 -8 -4.300 4 -4.200C-6 -2.600 -18 -.8 -26 0Z'], ['#ffcf2b', 'M-32 4.200C-24 8.900 -12 9.900 0 9.900C12 9.900 24 8.900 32 4.200V6C24 10.500 12 11.500 0 11.500C-12 11.500 -24 10.500 -32 6Z']]);
   const SCHIRM = P([['#e8412f', 'M-26 0C-26 -30 26 -30 26 0C21 -4 13 -4 9 0C5 -4 -5 -4 -9 0C-13 -4 -21 -4 -26 0Z'], ['#fffdf8', 'M-9 0C-9 -14 -5 -22 0 -22.500C5 -22 9 -14 9 0C5 -4 -5 -4 -9 0Z']]);
-  return { hinten, vorne, bei, male, KISSEN, SCHIRM };
+  const ROBOTER = P([['rgba(13,43,51,.25)', E(0, 9, 17, 3)], ['#0d2b33', E(-9, 7, 3.4, 3) + E(9, 7, 3.4, 3)], ['#cfd9dc', 'M-19 5C-19 -4 -13 -8 0 -8C13 -8 19 -4 19 5Z'], ['#93a6ad', 'M-19 5H19V7.500C10 9 -10 9 -19 7.500Z'], ['#1f7f86', 'M-10 -4.500C-6 -7 6 -7 10 -4.500C6 -2.500 -6 -2.500 -10 -4.500Z'], ['#e8412f', E(-5, 1, 1.700) + E(5, 1, 1.700)], ['#0d2b33', 'M-9 -2.500L-3 -.6L-3.400 .5L-9.400 -1.400ZM9 -2.500L3 -.6L3.400 .5L9.400 -1.400Z']]);
+  const GURKE = P([['#1f6b3f', 'M-19 3C-20 -5 -10 -8 2 -7C13 -6 21 -4 20 2C19 7 9 8 -2 8C-12 8 -18 8 -19 3Z'], ['#3f9a57', 'M-17 0C-16 -5 -8 -6.500 2 -5.500C11 -5 18 -3 18 0C10 -2 -8 -2.500 -17 0Z'], ['#8fd67a', E(-10, 3, 1) + E(-3, 1, 1) + E(4, 4, 1) + E(11, 2, 1) + E(-6, 5.500, .8) + E(8, 5.500, .8)], ['#0d2b33', E(-4, -1, 1.100) + E(4, -1, 1.100)]]);
+  const BLATT = P([['#46a072', 'M-5 0C-2 -4 3 -4 6 0C3 3 -2 3 -5 0Z']]);
+  /* Thronsaal: Strahlen und Teppich hinter dem Thron, Ursprung am Fuß des Throns */
+  function pracht(c, t, boden) {
+    c.save(); c.globalAlpha = .3; c.fillStyle = '#fff3b0'; for (let i = 0; i < 16; i++) { const a = i * .3927 + t * .05; c.beginPath(); c.moveTo(0, -55); c.arc(0, -55, 420, a, a + .196); c.fill(); } c.restore();
+    c.fillStyle = '#b62e1f'; c.beginPath(); c.moveTo(-16, -3); c.lineTo(-16 - boden * .5, boden); c.lineTo(16 + boden * .5, boden); c.lineTo(16, -3); c.fill();
+    c.fillStyle = '#e8412f'; c.beginPath(); c.moveTo(-13.500, -3); c.lineTo(-13.500 - boden * .42, boden); c.lineTo(13.500 + boden * .42, boden); c.lineTo(13.500, -3); c.fill();
+    c.strokeStyle = '#ffcf2b'; c.lineWidth = 1.300; c.beginPath(); c.moveTo(-16, -3); c.lineTo(-16 - boden * .5, boden); c.moveTo(16, -3); c.lineTo(16 + boden * .5, boden); c.stroke();
+  }
+  return { hinten, vorne, bei, male, pracht, KISSEN, SCHIRM, ROBOTER, GURKE, BLATT };
 })();

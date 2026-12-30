@@ -21,7 +21,7 @@ const schwanken = n => Math.min(15, Math.max(0, (n - 5) * .3));   // Ausschlag d
 function lage(turm) {
   let m = 0, mx = 0, b = { r: 0, j: -1, c: 0, halt: 25 };
   for (let i = turm.length - 1; i >= 0; i--) {
-    const q = turm[i], u = turm[i - 1], kg = ART[q.art].kg * q.f * q.f; m += kg; mx += kg * q.x;
+    const q = turm[i], u = turm[i - 1], kg = ART[q.art].kg * q.f * q.f * (q.kost === 'avi-cool' ? .4 : 1); m += kg; mx += kg * q.x;
     const halt = u ? ART[u.art].halt * u.f * (u.art === 'maja' ? 2.1 : 1.45) : 25, c = mx / m - (u ? u.x : 0), r = Math.abs(c) / halt;
     if (r > b.r) b = { r, j: i - 1, c, halt };
   }
@@ -39,16 +39,34 @@ function ziehen() {   // sechs Große und eine Maja je Runde, nie zwei Majas hin
   let k = 0; if (S.letzte === 'maja' || S.turm.length < 2) k = Math.max(0, S.tuete.findIndex(a => a !== 'maja'));
   return S.letzte = S.tuete.splice(k, 1)[0];
 }
+/* Verkleidete Katzen: selten, jede mit eigener Fähigkeit */
+const KOST = {
+  'kaya-wikingerin': { name: 'Wikinger-Kaya', ruf: 'Wikinger-Kaya!', tipp: 'Wikinger-Kaya: Sitzt sie, wackelt drei Katzen lang nichts.' },
+  'avi-cool': { name: 'Cooler Avi', ruf: 'Avi, zu cool!', tipp: 'Cooler Avi: Sitzt er, wird er doppelt so groß und zählt doppelt.' },
+  'maja-super': { name: 'Supermaja', ruf: 'Supermaja!', tipp: 'Supermaja: Sitzt sie, rettet sie deine nächste Fehllandung.' },
+  'avi-astronaut': { name: 'Astro-Avi', ruf: 'Astro-Avi!', tipp: 'Astro-Avi: Kann nichts, sieht aber gut aus.' },
+};
+function verkleiden(art) {      // etwa jede zwölfte Katze
+  if (S.seitKost++ < 6 || S.stoer || S.anzahl < 5 || Math.random() > (art === 'maja' ? .45 : .14)) return '';
+  S.seitKost = 0; return art === 'kaya' ? 'kaya-wikingerin' : art === 'maja' ? 'maja-super' : S.hoehe > 2500 && Math.random() < .6 ? 'avi-astronaut' : 'avi-cool';
+}
+const TITEL = [[4000, 'Mondkatze'], [2500, 'Dosenöffner-Legende'], [1500, 'Schnurrmeister'], [900, 'Dachkater'], [500, 'Kratzbaum-Kletterer'], [200, 'Leckerli-Praktikant'], [0, 'Fußmatte']];
+const titel = cm => TITEL.find(t => cm >= t[0])[1];
+const STOER = { wind: 'Achtung, Windböe!', robo: 'Achtung, Saugroboter!', gurke: 'Gurkenalarm!' };
 const VERGLEICH = [[35, 'ein Gartenzwerg'], [80, 'ein Küchentisch'], [185, 'ein Kühlschrank'], [250, 'eine Zimmerdecke'], [320, 'ein Elefant'], [550, 'eine Giraffe'], [850, 'ein Einfamilienhaus'], [1000, 'der Zehner im Freibad'], [1500, 'ein fünfstöckiges Haus'], [2600, 'das Brandenburger Tor'], [4600, 'die Freiheitsstatue ohne Sockel'], [5600, 'der Schiefe Turm von Pisa'], [9800, 'die Frauenkirche in München'], [15700, 'der Kölner Dom']];
 const meter = cm => (cm / 100).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' m';
 const katzen = n => n === 1 ? '1 Katze' : n + ' Katzen';
 
 /* =============== Zustand =============== */
 const S = { bild: 'start', name: '', zeit: 0, pause: false };
-const neuerStand = () => Object.assign(S, { turm: [], leben: 3, kombi: 0, genau: 0, hoehe: 0, anzahl: 0, phase: Math.random() * 6, seil: 0, art: null, flip: false, fall: null, weg: [], boden: [], schwank: 0, wackel: 0, lage: lage([]), tuete: [], letzte: '', vorbei: new Set(), rekord: false, ziele: [], plan: [], teile: [], worte: [], ruck: 0, kipp: null, schwenk: null, eile: false, vogelAb: 0, tippBis: 0, gesagt: {} });
-const setzen = (art, x, f, flip) => ({ art, x, xd: x, f, fd: f, fv: 0, s: 0, v: 0, flip, dreh: 0, drehZ: 0, saat: Math.random() * 4, froh: 0 });
+const neuerStand = () => Object.assign(S, { turm: [], leben: 3, kombi: 0, genau: 0, hoehe: 0, anzahl: 0, phase: Math.random() * 6, seil: 0, art: null, flip: false, fall: null, weg: [], boden: [], schwank: 0, wackel: 0, lage: lage([]), tuete: [], letzte: '', vorbei: new Set(), rekord: false, ziele: [], plan: [], teile: [], worte: [], ruck: 0, kipp: null, schwenk: null, eile: false, hof: null, abflug: null, kost: '', seitKost: 3, ruhig: 0, retter: 0, wind: 0, windZiel: 0, ruettel: null, tempo: 1, stoer: null, stoerAb: 0, stoerAlt: '', verlust: -9, krone: null, pulsAb: 0, puls: 0, finale: false, vogelAb: 0, tippBis: 0, gesagt: {} });
+const setzen = (art, x, f, flip, kost = '') => ({ art, kost, x, xd: x, f, fd: f, fv: 0, s: 0, v: 0, flip, dreh: 0, drehZ: 0, saat: Math.random() * 4, froh: 0 });
 const spaeter = (s, fn) => S.plan.push([S.zeit + s, fn]);
 const spitze = () => Liste.zeilen()[0] || null;
+const hoeher = z => Math.round(S.hoehe) > z.cm;
+const REIHE = ['kaya', 'avi', 'maja'], KOENIG = { kaya: 'kaya-koenigin', avi: 'avi-koenig', maja: 'maja-koenigin' };
+const wappen = z => REIHE[[...z.id].reduce((h, b) => (h * 31 + b.charCodeAt(0)) >>> 0, 7) % 3];   // jeder Name hat seine Thronkatze
+const THRON = { x: 45, s: .54 };                                   // so steht der Thron oben auf der Rekordlinie
 
 /* =============== Bühne und Kamera =============== */
 const cv = $('buehne'), c = cv.getContext('2d');
@@ -67,51 +85,66 @@ function einstellen() {
   Z = { k: V.k, fy: V.fy, cx: V.cx };
   if (S.bild === 'start' || S.bild === 'ende') {       // Turm in die Fläche setzen, die Titel und Blatt frei lassen
     const blatt = $(S.bild).getBoundingClientRect(), neben = blatt.right < V.W * .75, oben = S.bild === 'start' ? $('schild').getBoundingClientRect().bottom : 4;
-    const unten = neben ? V.H - 26 : blatt.top - 4, k = Math.max(.9, Math.min(V.k * 1.15, (unten - oben) / 130)); Z = { k, fy: unten - 24 * k, cx: neben ? (blatt.right + V.W - (V.W >= 980 ? 320 : 0)) / 2 : V.W / 2 };
+    const unten = neben ? V.H - 26 : blatt.top - 4, start = S.bild === 'start', frei = neben ? V.W - (V.W >= 980 ? 320 : 0) - blatt.right : V.W, k = Math.max(.9, Math.min(V.k * 1.15, start ? frei / 158 : 9, (unten - oben) / (start ? 112 : 130))); Z = { k, fy: unten - (start ? 34 : 24) * k, cx: neben ? (blatt.right + V.W - (V.W >= 980 ? 320 : 0)) / 2 : V.W / 2 };
   }
   if (!F.k) Object.assign(F, Z);
+  const sp = $('spruch'); if (S.bild === 'start' && !sp.hidden) { const rechts = V.W - (V.W >= 980 ? 330 : 0) - 10; const ab = $('schild').getBoundingClientRect().bottom + 8; sp.style.maxWidth = ''; const lang = ab + sp.offsetHeight > Z.fy - 48 * Z.k; if (lang) sp.style.maxWidth = Math.max(110, rechts - Z.cx - 25 * Z.k) + 'px'; sp.style.left = Math.max(10, Math.min(rechts - sp.offsetWidth, Z.cx + (lang ? 25 : 17) * Z.k)) + 'px'; sp.style.top = Math.max(ab, Z.fy - 62 * Z.k - sp.offsetHeight) + 'px'; }
 }
 const X = x => F.cx + x * F.k, Y = y => F.fy - (y - F.kam) * F.k;
 
 /* Sticker in passender Größe vorrechnen: je Katze normal, große Pupillen, Augen zu */
 const BILD = {}, FIG = {}; let figR = 0;
 const laden = () => Promise.all(Object.keys(MASSE).flatMap(a => (a === 'schwanz' ? [['base', 'avi-schwanz']] : [['base', a], ['gross', a + '-gross'], ['zu', a + '-zu']]).map(([v, datei]) => new Promise((ok, nein) => { const i = new Image(); i.onload = () => { (BILD[a] = BILD[a] || {})[v] = i; ok(); }; i.onerror = nein; i.src = `katzen/${datei}.webp`; }))));
+/* Kostüme, Thron und Krone kommen nach, das Spiel wartet nicht darauf */
+const MASZ = { ...KOSTUEME, thron: { w: 70, h: 94.1, ax: 35, ay: 94.1 } }, BILDK = {}, FIGK = {}, RAND = {};
+const ladenKost = () => Object.keys(MASZ).forEach(n => { const i = new Image(); i.onload = () => { BILDK[n] = i; figurK(n); }; i.src = `katzen/${n}.webp`; });
+function figurK(n) { const i = BILDK[n], m = MASZ[n]; if (!i || !figR) return; const r = Math.min(figR * (n === 'avi-cool' ? 1.5 : 1), i.width / m.w), k = FIGK[n] = document.createElement('canvas'), g = k.getContext('2d'); k.width = Math.ceil(m.w * r); k.height = Math.ceil(m.h * r); g.imageSmoothingQuality = 'high'; g.drawImage(i, 0, 0, m.w * r, m.h * r); goldrand(n, k); }
+function goldrand(n, b) { const k = RAND[n] = document.createElement('canvas'), g = k.getContext('2d'); k.width = Math.ceil(b.width / 3); k.height = Math.ceil(b.height / 3); g.drawImage(b, 0, 0, k.width, k.height); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#ffc400'; g.fillRect(0, 0, k.width, k.height); }
 function figuren() {
   const R = V.k * V.dpr * 1.25; if (!BILD.maja || !BILD.maja.zu || Math.abs(R - figR) < figR * .04) return; figR = R;
   for (const a in MASSE) { const m = MASSE[a], r = Math.min(R, a === 'maja' ? 17 : 12.5); FIG[a] = {};
-    for (const v in BILD[a]) { const k = document.createElement('canvas'), g = k.getContext('2d'); k.width = Math.ceil(m.w * r); k.height = Math.ceil(m.h * r); g.imageSmoothingQuality = 'high'; g.drawImage(BILD[a].base, 0, 0, m.w * r, m.h * r); if (v !== 'base') { const [x, y, w, h] = m[v]; g.drawImage(BILD[a][v], x * r, y * r, w * r, h * r); } FIG[a][v] = k; } }
+    for (const v in BILD[a]) { const k = document.createElement('canvas'), g = k.getContext('2d'); k.width = Math.ceil(m.w * r); k.height = Math.ceil(m.h * r); g.imageSmoothingQuality = 'high'; g.drawImage(BILD[a].base, 0, 0, m.w * r, m.h * r); if (v !== 'base') { const [x, y, w, h] = m[v]; g.drawImage(BILD[a][v], x * r, y * r, w * r, h * r); } FIG[a][v] = k; if (v === 'base') goldrand(a, k); } }
+  for (const n in BILDK) figurK(n);
 }
 function sticker(art, augen, x, y, o = {}) {
-  if (!FIG[art]) return; const m = MASSE[art], k = F.k, f = o.f || 1;
+  if (!FIG[art]) return; const kost = FIGK[o.kost] && o.kost, m = kost ? MASZ[kost] : MASSE[art], k = F.k, f = o.f || 1, malRand = (n, m) => { const g = 2.1 / f; c.drawImage(RAND[n], (-m.ax - g) * k, (-m.ay - g) * k, (m.w + 2 * g) * k, (m.h + 2 * g) * k); };
   c.save(); c.translate(x, y); if (o.dreh) c.rotate(o.dreh); c.scale((o.flip ? -1 : 1) * f * (o.sx || 1), f * (o.sy || 1));
+  if (kost) { if (o.gold) malRand(kost, m); c.drawImage(FIGK[kost], -m.ax * k, -m.ay * k, m.w * k, m.h * k); c.restore(); return; }
+  if (o.gold && RAND[art]) malRand(art, m);
   if (art === 'avi') { const s = MASSE.schwanz; c.save(); c.translate(-16.35 * k, -6.8 * k); c.rotate(Math.sin(S.zeit * 1.9 + (o.saat || 0) * 3) * .11); c.drawImage(FIG.schwanz.base, -s.ax * k, -s.ay * k, s.w * k, s.h * k); c.restore(); }
   c.drawImage(FIG[art][augen] || FIG[art].base, -m.ax * k, -m.ay * k, m.w * k, m.h * k); c.restore();
 }
+const ding = (n, x, y, s = 1, dreh = 0) => { const i = FIGK[n], m = MASZ[n], k = F.k * s; if (!i) return; c.save(); c.translate(x, y); if (dreh) c.rotate(dreh); c.drawImage(i, -m.ax * k, -m.ay * k, m.w * k, m.h * k); c.restore(); };
 const text = (t, x, y, px, farbe, o = {}) => { c.font = `${o.fett || 400} ${px}px ${o.klein ? KLEIN : GROSS}`; c.textAlign = o.an || 'center'; c.textBaseline = 'middle'; if (o.rand) { c.lineJoin = 'round'; c.strokeStyle = o.randFarbe || PAPIER; c.lineWidth = o.rand; c.strokeText(t, x, y); } c.fillStyle = farbe; c.fillText(t, x, y); };
 const kasten = (x, y, w, h, r) => { c.beginPath(); c.roundRect ? c.roundRect(x, y, w, h, r) : c.rect(x, y, w, h); };
 
 /* =============== Ablauf =============== */
 function bild(b) { S.bild = b; $('spiel').dataset.bild = b === 'start' || b === 'ende' ? b : 'spiel'; einstellen(); }
+/* Thronsaal: Der Rekordhalter thront als gekrönte Katze, die anderen beiden stehen daneben */
+function hofstaat() {
+  const k = spitze(), art = k ? wappen(k) : '', rest = REIHE.filter(a => a !== art), alt = S.hof; if (alt && alt.id === (k ? k.id : '')) return;
+  S.hof = { id: k ? k.id : '', art, seite: (art ? [[rest[0] === 'avi' ? 'maja' : rest[0], -1], [rest[0] === 'avi' ? 'avi' : rest[1], 1]] : [['kaya', -1], ['avi', 1], ['maja', 0]]).map(([a, s]) => ({ art: a, x: s * (a === 'maja' ? 45 : 50), y: s ? -27 : -30, flip: s > 0 ? a === 'avi' : a === 'maja' && s < 0, saat: Math.random() * 4 })) };
+}
 function startbild() {
-  neuerStand(); S.turm = [setzen('kaya', 0, 1, false), setzen('avi', 0, 1, true), setzen('maja', -1, 1, false)]; F.kam = 0; S.pause = false; $('pause').hidden = true;
-  $('name').value = S.name || Liste.merk.name || ''; anzeigen(); bild('start');
+  neuerStand(); hofstaat(); F.kam = 0; S.pause = false; $('pause').hidden = true; $('noch').hidden = true;
+  $('name').value = S.name || Liste.merk.name || ''; bild('start'); anzeigen(); einstellen();
 }
 function losgehts() {
-  const alt = S.bild === 'start' ? S.turm : []; let y = 0; neuerStand();
-  for (const [i, q] of alt.entries()) { S.weg.push({ art: q.art, flip: q.flip, x: q.x, y, vx: [-150, 165, -190][i], vy: 150 + i * 30, dreh: 0, w: [-1.5, 1.5, -3][i], t: 0, sprung: true }); y += ART[q.art].h; }
-  if (alt.length) Ton.miau('maja', 'kurz');
-  S.ziele = Liste.zeilen().map(z => z.id); F.kam = 0; S.pause = false; $('pause').hidden = true; bild('spiel'); kopf();
-  spaeter(alt.length ? .45 : .15, naechste); sagen(`${MAUS ? 'Klicke' : 'Tippe'}, wenn die Katze über dem Kissen hängt.`, 6);
+  const hof = S.bild === 'start' ? S.hof : null; neuerStand();
+  if (hof) { S.abflug = { t: 0, art: hof.art }; for (const q of hof.seite) S.weg.push({ art: q.art, flip: q.flip, x: q.x, y: q.y, vx: (Math.sign(q.x) || 1) * 110, vy: 190, dreh: 0, w: (Math.sign(q.x) || 1) * 1.6, t: 0, sprung: true }); Ton.miau(hof.art || 'maja', hof.art ? 'froh' : 'kurz'); }
+  S.ziele = Liste.zeilen().map(z => z.id); F.kam = 0; S.pause = false; $('pause').hidden = true; $('noch').hidden = true; bild('spiel'); kopf();
+  spaeter(hof ? .45 : .15, naechste); sagen(`${MAUS ? 'Klicke' : 'Tippe'}, wenn die Katze über dem Kissen hängt.`, 6);
 }
 function naechste() {
-  if (S.bild !== 'spiel') return; S.art = ziehen(); S.flip = Math.random() < .5; S.seil = 0;
+  if (S.bild !== 'spiel') return; S.art = ziehen(); S.flip = Math.random() < .5; S.seil = 0; S.kost = verkleiden(S.art);
+  if (S.kost) { const v = KOST[S.kost]; Ton.kostuem(); wort(v.ruf, 0, S.hoehe - 40, 30, ROT, 1.5); if (!S.gesagt[S.kost]) { S.gesagt[S.kost] = 1; sagen(v.tipp, 4.5); } return; }
   if (S.art === 'maja' && !S.gesagt.maja) { S.gesagt.maja = 1; sagen('Maja ist halb so groß. Triffst du genau, gibt es ein Leben zurück.', 4.5); }
 }
 function loslassen() {
   Ton.wach();
   if (S.pause) return; if (S.bild === 'kippt' || S.bild === 'schwenk') { S.eile = true; return; }
   if (S.bild !== 'spiel' || !S.art || S.fall || S.seil < .72) return;
-  S.fall = { art: S.art, x: kranX(), y: oben() + FALLHOEHE, vy: 0, dreh: kranNeigung(), flip: S.flip }; S.art = null; S.seilHoch = S.zeit; Ton.los(); if (S.turm.length) S.tippBis = 0;
+  S.fall = { art: S.art, kost: S.kost, x: kranX(), y: oben() + FALLHOEHE, vy: 0, dreh: kranNeigung(), flip: S.flip }; S.art = null; S.kost = ''; S.seilHoch = S.zeit; Ton.los(); if (S.turm.length) S.tippBis = 0;
 }
 const kranX = () => AUSSCHLAG * Math.sin(S.phase);
 const katzeX = () => AUSSCHLAG * .9 * Math.sin(S.phase + .28);              // die Laufkatze fährt voraus
@@ -126,7 +159,7 @@ function anzeigeX(i) {
 function landen() {
   const a = S.fall, n = S.turm.length, d = a.x - anzeigeX(n - 1), e = aufsetzen(S.turm, a.art, d, S.kombi); S.fall = null;
   if (e.daneben) return daneben(a, d);
-  const q = setzen(a.art, e.x, e.f, a.flip), xs = a.x, y = oben(); q.xd = e.x + (e.genau ? d : 0); q.fd = 1; q.dreh = a.dreh; q.v = -5.5; S.turm.push(q);
+  const q = setzen(a.art, e.x, e.f * (a.kost === 'avi-cool' ? 2 : 1), a.flip, a.kost), xs = a.x, y = oben(); q.xd = e.x + (e.genau ? d : 0); q.fd = 1; q.dreh = a.dreh; q.v = -5.5; S.turm.push(q);
   for (let i = n - 1, s = 3.6; i >= 0 && s > .25; i--, s *= .68) { const t = S.turm[i], st = s; spaeter((n - i) * .028, () => { t.v -= st; }); }
   S.ruck = RUHIG.matches ? 0 : 5; S.kombi = e.kombi; Ton.plumps(a.art === 'maja' ? .55 : 1); try { navigator.vibrate && navigator.vibrate(e.genau ? [12, 30, 18] : 14); } catch { /* egal */ }
   fell(a.art, xs, y, e.genau ? 16 : 9);
@@ -137,22 +170,73 @@ function landen() {
     herzen(xs, y + ART[a.art].h * .6, 5 + S.kombi);
     if (a.art === 'maja' && S.leben < 3) { S.leben++; Ton.herz(); wort('+1 Leben', xs, y + 62, 24, TINTE); }
   } else { q.drehZ = Math.max(-.1, Math.min(.1, d * .0055)); if (e.knapp) wort('Krallen raus!', xs, y + ART[a.art].oben + 14, 22, TINTE); if (e.knapp || Math.random() < .4) Ton.miau(a.art, 'kurz', .04, .6); }
+  if (S.ruhig) S.ruhig--;
+  if (a.kost) { q.froh = S.zeit + 1.6; if (a.kost === 'kaya-wikingerin') { S.ruhig = 3; Ton.held(); } if (a.kost === 'avi-cool') { Ton.held(); wort('Doppelt hoch!', xs, y + 88, 27, TINTE, 1.4); } if (a.kost === 'maja-super') { S.retter = 1; Ton.held(); } }
   S.lage = lage(S.turm);
   if (S.lage.r > 1) return kippen();
-  S.hoehe += ART[a.art].h * q.f; S.anzahl++; kopf(); ueberholt();
+  const rang = titel(S.hoehe); S.hoehe += ART[a.art].h * q.f; S.anzahl++; kopf(); ueberholt();
+  if (titel(S.hoehe) !== rang && !S.rekord) sagen(`Neuer Rang: ${titel(S.hoehe)}`, 2.6);
   if (S.lage.r > .62) { Ton.knarz(); if (!S.gesagt.schief) { S.gesagt.schief = 1; sagen(`Der Turm wird schief. Setz die nächste Katze weiter nach ${S.lage.c > 0 ? 'links' : 'rechts'}, da wo die Blase ist.`, 5); } }
   if (S.hoehe > 830 && !S.vogelAb) { S.vogelAb = S.zeit; }
   spaeter(.12, naechste);
 }
 function ueberholt() {
   const ich = Liste.schluessel(S.name); let neu = null, erster = spitze();
-  for (const z of Liste.zeilen()) if (z.cm < S.hoehe && !S.vorbei.has(z.id)) { S.vorbei.add(z.id); if (!neu) neu = z; }
-  if (erster && S.hoehe > erster.cm && !S.rekord) { S.rekord = true; Ton.rekord(); konfetti(); wort('Neuer Rekord!', 0, S.hoehe - 48, 38, ROT, 2.200); kopf(); }
+  for (const z of Liste.zeilen()) if (hoeher(z) && !S.vorbei.has(z.id)) { S.vorbei.add(z.id); if (!neu) neu = z; }
+  if (erster && hoeher(erster) && !S.rekord) { S.rekord = true; stuerzen(erster); Ton.rekord(); konfetti(); wort('Neuer Rekord!', 0, S.hoehe - 48, 38, ROT, 2.200); kopf(); }
   else if (neu && !S.rekord) { Ton.vorbei(); wort(neu.id === ich ? 'Eigener Bestwert!' : `An ${neu.name} vorbei!`, 0, S.hoehe - 46, 25, TINTE, 1.700); }
 }
+/* Finale: Die Krone fliegt vom Thron auf die oberste Katze, der alte König nimmt den Fallschirm */
+function stuerzen(k) {
+  const art = wappen(k), y = k.cm + 10.5 * THRON.s; S.krone = { t: 0, x: THRON.x, y: y + 30, sx: THRON.x, sy: y + 30, dreh: 0, s: .5 };
+  S.weg.push({ art, flip: art === 'avi', x: THRON.x, y, vx: 40, vy: 120, dreh: 0, w: 2, t: 0, f: THRON.s }); Ton.miau(art, 'fall', .3, .7); $('noch').hidden = true;
+}
+/* Wo die Krone sitzt: [x, y, Größe] je Katze, wie bei den Königen gezeichnet */
+const KRONE = { kaya: [-.3, 40.5, 1.15], avi: [15.5, 46, .8], maja: [-6, 24.5, .5] };
+function kronenziel() {
+  const auf = (q, x, y, dreh = 0) => { const [u, v, s] = KRONE[q.art], a = u * (q.flip ? -1 : 1) * q.fd, b = v * q.fd * (1 + q.s); return { x: x + a * Math.cos(dreh) + b * Math.sin(dreh), y: y + b * Math.cos(dreh) - a * Math.sin(dreh), s: s * q.fd, dreh }; };
+  const l = S.kipp ? S.kipp.stuecke : S.boden; if (l.length) { const p = l[l.length - 1]; return auf(p.q, p.x, p.y, p.dreh); }
+  const n = S.turm.length, i = S.bild === 'ende' ? 0 : n - 1; if (i < 0 || !n) return null; let y = 0; for (let j = 0; j < i; j++) y += ART[S.turm[j].art].h * S.turm[j].fd * (1 + S.turm[j].s); return auf(S.turm[i], anzeigeX(i), y, S.turm[i].dreh);
+}
+function kroneSchritt(dt) {
+  const r = S.krone, z = kronenziel(); r.t += dt; if (!z) return; const t = Math.min(1, r.t / 1.1), e = t * t * (3 - 2 * t);
+  if (t < 1) { r.x = r.sx + (z.x - r.sx) * e; r.y = r.sy + (z.y - r.sy) * e + Math.sin(Math.PI * t) * 34; r.dreh = -12.566 * (1 - e) + z.dreh; r.s = .5 + (z.s - .5) * e; }
+  else { const g = 1 - Math.exp(-13 * dt); r.x += (z.x - r.x) * g; r.y += (z.y - r.y) * g; r.s += (z.s - r.s) * g; r.dreh += (z.dreh - r.dreh) * g; }
+}
+/* Herzklopfen auf dem letzten Meter */
+function finaleSchritt(dt) {
+  const k = spitze(), fehlt = k ? k.cm - Math.round(S.hoehe) + 1 : 0, an = S.bild === 'spiel' && !S.rekord && k && k.cm >= 150 && fehlt <= 100 && fehlt > 0; S.puls *= Math.exp(-5 * dt);
+  if (an !== S.finale) { S.finale = an; $('noch').hidden = !an; }
+  if (!an) return; setze($('noch'), `Noch ${fehlt} cm!`);
+  if (S.zeit > S.pulsAb) { S.pulsAb = S.zeit + .5 + fehlt / 100 * .6; S.puls = 1; Ton.puls(); }
+}
+/* Störungen ab 5 m: eine Sekunde vorher angesagt, nie zwei zugleich, nie kurz nach einem verlorenen Leben */
+function stoerSchritt(dt) {
+  const T = S.zeit, m = S.ruhig ? 0 : 1; let o = S.stoer;
+  if (!o && S.bild === 'spiel' && S.hoehe > 500 && !S.finale) {
+    if (!S.stoerAb) S.stoerAb = T + zufall(2, 6);
+    if (T > S.stoerAb && T - S.verlust > 4 && S.tippBis < T && !S.worte.some(w => w.lang > 1.2)) { const l = Object.keys(STOER).filter(a => a !== S.stoerAlt), art = S.stoerTest || l[Math.floor(Math.random() * l.length)]; o = S.stoer = { art, t: 0, s: Math.random() < .5 ? 1 : -1 }; S.stoerAlt = art; wort(STOER[art], 0, S.hoehe - 46, 29, ROT, 1.7); if (art === 'gurke') Ton.alarm(); else if (art === 'robo') Ton.robo(); }
+  }
+  S.windZiel = 0; let tempo = 1;
+  if (o) {
+    const vor = o.t; o.t += dt; const los = vor < 1 && o.t >= 1;
+    if (los && !m) wort('Wikinger-Kaya hält dagegen!', 0, S.hoehe - 46, 23, TINTE, 1.7);
+    if (o.art === 'wind') { if (los) Ton.wind(); if (o.t > 1 && o.t < 4) { S.windZiel = o.s * 11 * m * (.75 + .25 * Math.sin(o.t * 5)); if (!RUHIG.matches && Math.random() < dt * 26) teil({ art: Math.random() < .5 ? 'blatt' : 'zug', x: -o.s * 90, y: F.kam + zufall(-90, 110), vx: o.s * zufall(170, 280), vy: zufall(-18, 18), r: zufall(2.4, 4), f: '#46a072', w: zufall(-6, 6), lang: 1.2 }); } }
+    if (o.art === 'robo' && los) { S.ruettel = { t: 0, s: o.s, m }; Ton.rums(); S.ruck = RUHIG.matches ? 0 : 6; }
+    if (o.art === 'gurke' && o.t > 1 && o.t < 4.6) tempo = 1.6;
+    if (o.t > (o.art === 'robo' ? 3.2 : 4.8) || (S.bild !== 'spiel' && o.t < 1)) { S.stoer = null; S.stoerAb = T + zufall(12, 20); }
+  }
+  S.wind += (S.windZiel - S.wind) * (1 - Math.exp(-2.6 * dt)); S.tempo += (tempo - S.tempo) * (1 - Math.exp(-4 * dt));
+  const r = S.ruettel; S.stoss = 0; if (r) { r.t += dt; S.stoss = -r.s * r.m * 10 * Math.exp(-1.25 * r.t) * Math.sin(r.t * 9.5); if (r.t > 3.2) S.ruettel = null; }
+}
 function daneben(a, d) {
-  const s = Math.sign(d) || 1, streift = Math.abs(d) < 34; S.kombi = 0; S.leben--; kopf(); Ton.rutsch(); Ton.miau(a.art, 'fall', .06, .9); spaeter(.24, () => Ton.schirm());
-  S.weg.push({ art: a.art, flip: a.flip, x: a.x, y: a.y, vx: streift ? s * 70 : s * 12, vy: streift ? 105 : -a.vy * .45, dreh: a.dreh, w: streift ? s * 3.4 : s * 1.2, t: 0 });
+  if (S.ruhig) S.ruhig--;
+  if (S.retter) {      // Supermaja fängt die Katze auf
+    S.retter = 0; S.kombi = 0; const m = S.turm.find(q => q.kost === 'maja-super' && !q.fertig); if (m) { m.kost = ''; m.fertig = 1; } Ton.held(); Ton.miau('maja', 'froh', .1);
+    S.weg.push({ art: a.art, kost: a.kost, flip: a.flip, x: a.x, y: a.y, vx: 0, vy: -60, dreh: 0, w: 0, t: 0, held: Math.sign(d) || 1, sprung: true }); wort('Supermaja rettet!', a.x * .4, a.y - 26, 29, ROT, 1.5); spaeter(.5, naechste); return;
+  }
+  const s = Math.sign(d) || 1, streift = Math.abs(d) < 34; S.kombi = 0; S.leben--; S.verlust = S.zeit; kopf(); Ton.rutsch(); Ton.miau(a.art, 'fall', .06, .9); spaeter(.24, () => Ton.schirm());
+  S.weg.push({ art: a.art, kost: a.kost, flip: a.flip, x: a.x, y: a.y, vx: streift ? s * 70 : s * 12, vy: streift ? 105 : -a.vy * .45, dreh: a.dreh, w: streift ? s * 3.4 : s * 1.2, t: 0 });
   wort(S.leben ? ['Daneben!', 'Abgerutscht!', 'Hoppla!'][Math.floor(Math.random() * 3)] : 'Letztes Leben weg!', a.x * .6, a.y + 34, 25, TINTE); try { navigator.vibrate && navigator.vibrate(60); } catch { /* egal */ }
   if (S.leben > 0) spaeter(.5, naechste); else spaeter(.9, () => { S.schwenk = { t: 0, von: F.kam, dauer: Math.min(2.200, .8 + F.kam / 1300) }; S.bild = 'schwenk'; });
 }
@@ -181,14 +265,17 @@ const feder = (q, dt) => { q.v += (-210 * q.s - 15 * q.v) * dt; q.s = Math.max(-
 function schritt(dt) {
   S.zeit += dt; const T = S.zeit, n = S.turm.length;
   for (let i = S.plan.length - 1; i >= 0; i--) if (S.plan[i][0] <= T) { const fn = S.plan[i][1]; S.plan.splice(i, 1); fn(); }
-  S.phase += dt * 6.2832 / periode(n); S.seil = Math.min(1, S.seil + (S.art ? dt / .3 : 0));
-  const amp = S.bild === 'start' ? .7 : schwanken(n); S.schwankA = (S.schwankA || 0) + (amp - (S.schwankA || 0)) * dt * 1.500; S.schwank = S.schwankA * Math.sin(T * 1.430);
+  S.phase += dt * 6.2832 / periode(n) * S.tempo; S.seil = Math.min(1, S.seil + (S.art ? dt / .3 : 0));
+  const amp = S.ruhig ? 0 : schwanken(n); S.schwankA = (S.schwankA || 0) + (amp - (S.schwankA || 0)) * dt * 1.500; S.schwank = S.schwankA * Math.sin(T * 1.430) + S.wind + (S.stoss || 0);
   const wz = S.bild === 'spiel' ? Math.max(0, Math.min(1, (S.lage.r - .62) / .38)) : 0; S.wackel += (wz - S.wackel) * dt * 5;
   for (const q of S.turm) { q.xd += (q.x - q.xd) * (1 - Math.exp(-11 * dt)); q.dreh += (q.drehZ - q.dreh) * (1 - Math.exp(-12 * dt)); q.fv += ((q.f - q.fd) * 260 - q.fv * 17) * dt; q.fd += q.fv * dt; feder(q, dt); }
   for (const p of S.boden) feder(p.q, dt);
+  stoerSchritt(dt); finaleSchritt(dt); if (S.krone) kroneSchritt(dt); if (S.abflug && (S.abflug.t += dt) > 1.2) S.abflug = null;
+  if (S.hof && S.hof.art && !RUHIG.matches && Math.random() < dt * 5) teil({ art: 'zettel', x: zufall(-72, 72), y: 105, vx: zufall(-8, 8), vy: -20, g: 22, l: .5, r: zufall(1.6, 2.6), f: [ROT, GELB, PAPIER, '#2a71a8'][Math.floor(zufall(0, 4))], lang: 5 });
+  if (S.rekord && S.bild === 'spiel' && !RUHIG.matches && Math.random() < dt * 9) teil({ art: 'stern', x: anzeigeX(n - 1) + zufall(-24, 24), y: oben() - zufall(-20, 110), vx: 0, vy: 9, r: zufall(1.6, 3.2), f: '#fff3b0', w: 1.5, lang: .9 });
   if (S.fall) { const a = S.fall; a.vy += G * dt; a.y -= a.vy * dt; a.dreh *= Math.exp(-7 * dt); if (a.y <= oben()) { a.y = oben(); landen(); } }
   for (const w of S.weg) {
-    w.t += dt;
+    w.t += dt; if (w.held) { const g = Math.min(1, w.t * 3); w.vx += (w.held * 95 - w.vx) * dt * 4 * g; w.vy += (120 - w.vy) * dt * 5 * g; w.dreh = w.vx * .0022; w.x += w.vx * dt; w.y += w.vy * dt; continue; }
     if (!w.sprung && w.t > .24) { w.auf = Math.min(1, (w.auf || 0) + dt * 6); w.vy += (-54 - w.vy) * dt * 7; w.vx += (Math.max(-46, Math.min(46, w.x)) - w.x + Math.sin(T * 1.500) * 9 - w.vx) * dt * 3; w.dreh += (Math.sin(w.t * 2.600) * .13 - w.dreh) * dt * 6; }
     else { w.vy -= 620 * dt; w.dreh += w.w * dt; }
     w.x += w.vx * dt; w.y += w.vy * dt;
@@ -217,48 +304,70 @@ function sagen(t, s) { $('tipp').textContent = t; $('tipp').classList.remove('au
 function malen() {
   c.setTransform(V.dpr, 0, 0, V.dpr, 0, 0); if (S.ruck > .05) c.translate(0, S.ruck * Math.sin(S.zeit * 60) * .6 + S.ruck * .4);
   const T = S.zeit, spiel = S.bild !== 'start' && S.bild !== 'ende';
-  Kulisse.hinten(c, F, T, S); zollstock(); if (spiel) fahnen();
+  Kulisse.hinten(c, F, T, S); if (S.hof) thronsaal(T); else { zollstock(); if (spiel) { hochthron(T); fahnen(); } if (S.stoer) stoerMalen(T); }
+  if (S.abflug) { const y = Y(-14 + 620 * S.abflug.t ** 2); ding('thron', X(0), y); if (S.abflug.art) sticker(S.abflug.art, 'gross', X(0), y - 10.5 * F.k, { kost: KOENIG[S.abflug.art], flip: S.abflug.art === 'avi' }); }
   turmMalen(T);
-  for (const p of [...(S.kipp ? S.kipp.stuecke : S.boden)].sort((a, b) => (a.reihe || 0) - (b.reihe || 0))) sticker(p.q.art, p.da ? ((T + p.q.saat) % 3.7 < .14 ? 'zu' : 'base') : 'gross', X(p.x), Y(p.y), { f: p.q.f, dreh: p.dreh, flip: p.q.flip, sy: 1 + p.q.s, sx: 1 - p.q.s * .6, saat: p.q.saat });
-  if (S.fall) sticker(S.fall.art, 'gross', X(S.fall.x), Y(S.fall.y), { dreh: S.fall.dreh, flip: S.fall.flip, sy: 1.050, sx: .97 });
+  for (const p of [...(S.kipp ? S.kipp.stuecke : S.boden)].sort((a, b) => (a.reihe || 0) - (b.reihe || 0))) sticker(p.q.art, p.da ? ((T + p.q.saat) % 3.7 < .14 ? 'zu' : 'base') : 'gross', X(p.x), Y(p.y), { kost: p.q.kost, gold: S.rekord, f: p.q.f, dreh: p.dreh, flip: p.q.flip, sy: 1 + p.q.s, sx: 1 - p.q.s * .6, saat: p.q.saat });
+  if (S.fall) sticker(S.fall.art, 'gross', X(S.fall.x), Y(S.fall.y), { kost: S.fall.kost, dreh: S.fall.dreh, flip: S.fall.flip, sy: 1.050, sx: .97 });
   if (S.bild === 'spiel') kran();
   for (const w of S.weg) schirmkatze(w);
+  if (S.krone) ding('krone', X(S.krone.x), Y(S.krone.y), S.krone.s * 1.05, S.krone.dreh);
   Kulisse.vorne(c, F);
   for (const p of S.teile) { const a = Math.min(1, (p.lang - p.t) / p.lang * 2.200), r = p.r * F.k; c.save(); c.globalAlpha = a; c.translate(X(p.x), Y(p.y)); c.rotate(p.d); c.fillStyle = p.f;
-    if (p.art === 'herz') herz(r); else if (p.art === 'zettel') { c.scale(1, Math.cos(p.t * 9 + p.r * 5)); c.fillRect(-r * .6, -r * .35, r * 1.200, r * .7); } else { const g = r * (.6 + p.t * 1.300); c.globalAlpha = a * .85; c.beginPath(); for (const [u, v, q] of [[-.7, .1, .62], [.1, -.35, .8], [.75, .15, .55]]) { c.moveTo(u * g + q * g, v * g); c.arc(u * g, v * g, q * g, 0, 7); } c.fill(); } c.restore(); }
+    if (p.art === 'herz') herz(r); else if (p.art === 'stern') { c.beginPath(); for (let i = 0; i < 8; i++) { const w = i * .7854, q = i % 2 ? r * .32 : r; c.lineTo(Math.cos(w) * q, Math.sin(w) * q); } c.fill(); } else if (p.art === 'blatt') { c.scale(r * .28, r * .28); Kulisse.male(c, Kulisse.BLATT); } else if (p.art === 'zug') { c.rotate(-p.d); c.globalAlpha = a * .6; c.fillStyle = PAPIER; c.fillRect(-r * 5, -1, r * 10, 2); } else if (p.art === 'zettel') { c.scale(1, Math.cos(p.t * 9 + p.r * 5)); c.fillRect(-r * .6, -r * .35, r * 1.200, r * .7); } else { const g = r * (.6 + p.t * 1.300); c.globalAlpha = a * .85; c.beginPath(); for (const [u, v, q] of [[-.7, .1, .62], [.1, -.35, .8], [.75, .15, .55]]) { c.moveTo(u * g + q * g, v * g); c.arc(u * g, v * g, q * g, 0, 7); } c.fill(); } c.restore(); }
   for (const w of S.worte) { const t = (T - w.t0) / w.lang, p = Math.min(1, (T - w.t0) * 7), g = p < 1 ? p * (1.700 - .7 * p) : 1; c.save(); c.globalAlpha = Math.min(1, (1 - t) * 5); c.font = `400 ${w.px}px ${GROSS}`; const b = c.measureText(w.t).width / 2 + 12; c.translate(Math.max(b, Math.min(V.W - b, X(w.x))), Math.max(V.oben + 34, Y(w.y) - t * 24)); c.rotate(w.d); c.scale(g, g); text(w.t, 0, 0, w.px, w.farbe, { rand: w.px * .3 }); c.restore(); }
-  if (S.bild === 'spiel') waage();
+  if (S.bild === 'spiel') { waage(); marken(); }
+  if (S.puls > .02) { const v = c.createRadialGradient(V.W / 2, V.H / 2, Math.min(V.W, V.H) * .42, V.W / 2, V.H / 2, Math.max(V.W, V.H) * .62); v.addColorStop(0, 'rgba(232,65,47,0)'); v.addColorStop(1, `rgba(232,65,47,${.42 * S.puls})`); c.fillStyle = v; c.fillRect(0, 0, V.W, V.H); $('noch').style.transform = `scale(${1 + .12 * S.puls})`; }
+}
+function thronsaal(T) {
+  const h = S.hof, x = X(0), y = Y(-14); Kulisse.bei(c, F, 0, -14, 1, () => Kulisse.pracht(c, RUHIG.matches ? 0 : T, (V.H - y) / F.k + 5)); ding('thron', x, y);
+  if (h.art) { const a = 1 + Math.sin(T * 1.8) * .008; sticker(h.art, 'zu', x, y - 10.5 * F.k, { kost: KOENIG[h.art], flip: h.art === 'avi', sy: a }); } else ding('krone', x, y - (26 + Math.sin(T * 2) * 1.5) * F.k, 1.3, Math.sin(T * 1.3) * .06);
+  for (const q of h.seite) sticker(q.art, (T + q.saat) % 3.9 < .13 ? 'zu' : (T + q.saat) % 9 < 2 ? 'gross' : 'base', X(q.x), Y(q.y), { flip: q.flip, saat: q.saat, sy: 1 + Math.sin(T * 2.2 + q.saat) * .008 });
+}
+/* Oben auf der Rekordlinie wartet der Thron samt König */
+function hochthron(T) {
+  const k = spitze(); if (!k) return; const y = Y(k.cm), x = X(THRON.x), s = THRON.s; if (y < -20 || y > V.H + 100 * F.k) return; ding('thron', x, y, s);
+  if (!S.rekord) sticker(wappen(k), 'zu', x, y - 10.5 * s * F.k, { kost: KOENIG[wappen(k)], flip: wappen(k) === 'avi', f: s, dreh: S.finale ? Math.sin(T * 22) * .03 : 0 });
+}
+function stoerMalen(T) {
+  const o = S.stoer, t = o.t;
+  if (o.art === 'robo') { const x = t < 1 ? 96 - 66 * t * t : 30 + (t - 1) * 46, y = oben() - 58 + Math.sin(t * 7) * 2 + (t > 1 ? (t - 1) * 14 : 0); Kulisse.bei(c, F, o.s * x, y, 1, () => { c.rotate(o.s * (t < 1 ? -.14 : .2)); c.strokeStyle = TINTE; c.lineWidth = 1.2; c.beginPath(); c.moveTo(0, -8); c.lineTo(0, -15); c.stroke(); c.fillStyle = 'rgba(255,253,248,.85)'; const w = 15 * Math.abs(Math.cos(T * 31)) + 3; c.beginPath(); c.ellipse(0, -15, w, 1.8, 0, 0, 7); c.fill(); Kulisse.male(c, Kulisse.ROBOTER); }); }
+  if (o.art === 'gurke') { const x = -92 + 184 * Math.min(1, t / 4.6), y = oben() - 62 + Math.abs(Math.sin(t * 3.4)) * 34; Kulisse.bei(c, F, o.s * x, y, 1, () => { c.rotate(o.s * t * 3.2); Kulisse.male(c, Kulisse.GURKE); }, 1.15); }
+}
+/* Kleine Marken rechts: was gerade hilft */
+function marken() {
+  const l = []; if (S.ruhig) l.push(`Wackelschutz: ${S.ruhig}`); if (S.retter) l.push('Supermaja wacht'); let y = V.oben + 84; const r = V.W - (V.W >= 980 ? 332 : 10);
+  for (const t of l) { c.font = `800 14px ${KLEIN}`; const b = c.measureText(t).width + 20; c.fillStyle = 'rgba(13,43,51,.28)'; kasten(r - b, y - 11, b, 28, 9); c.fill(); c.fillStyle = PAPIER; kasten(r - b, y - 14, b, 28, 9); c.fill(); text(t, r - b / 2, y + .5, 14, TINTE, { klein: 1, fett: 800 }); y += 34; }
 }
 function herz(r) { c.beginPath(); c.moveTo(0, r * .9); c.bezierCurveTo(-r * 1.500, -r * .1, -r * .8, -r * 1.200, 0, -r * .4); c.bezierCurveTo(r * .8, -r * 1.200, r * 1.500, -r * .1, 0, r * .9); c.fill(); }
 function turmMalen(T) {
   let y = 0; const k = F.k, p = S.turm.map((q, i) => { const v = [X(anzeigeX(i)), Y(y)]; y += ART[q.art].h * q.fd * (1 + q.s); return v; });
   for (let i = S.turm.length - 1; i >= 0; i--) {           // von oben nach unten: Köpfe liegen vor der Katze darüber
     const q = S.turm[i], [x, yy] = p[i]; if (yy < -20 * k || yy > V.H + 75 * k * q.fd) continue;
-    const augen = q.froh > T ? 'zu' : S.wackel > .1 && i > S.lage.j ? 'gross' : (T + q.saat) % 3.9 < .13 ? 'zu' : 'base';
-    sticker(q.art, augen, x, yy, { f: q.fd, dreh: q.dreh + (S.wackel && i > S.lage.j ? Math.sin(T * 7.500 - .3) * S.wackel * .025 : 0), flip: q.flip, sy: 1 + q.s, sx: 1 - q.s * .6, saat: q.saat });
+    const augen = q.froh > T ? 'zu' : (S.wackel > .1 && i > S.lage.j) || (S.stoer && S.stoer.t > .5) ? 'gross' : (T + q.saat) % 3.9 < .13 ? 'zu' : 'base';
+    sticker(q.art, augen, x, yy, { kost: q.kost, gold: S.rekord, f: q.fd, dreh: q.dreh + (S.wackel && i > S.lage.j ? Math.sin(T * 7.500 - .3) * S.wackel * .025 : 0), flip: q.flip, sy: 1 + q.s, sx: 1 - q.s * .6, saat: q.saat });
   }
-  if (F.kam < 200) Kulisse.bei(c, F, 0, 0, 1, () => Kulisse.male(c, Kulisse.KISSEN));
-  if (S.bild === 'start') [['Kaya', 24, 25, 1], ['Avi', -25, 62, -1], ['Maja', 13, 88, 1]].forEach(([n, x, h, s]) => schildchen(n, X(x), Y(h), s));
+  if (F.kam < 200 && !S.hof) Kulisse.bei(c, F, 0, 0, 1, () => Kulisse.male(c, Kulisse.KISSEN));
 }
-function schildchen(t, x, y, seite) { c.font = `400 17px ${GROSS}`; const b = c.measureText(t).width + 20; c.save(); c.translate(x, y); c.rotate(seite * .04); c.fillStyle = 'rgba(13,43,51,.25)'; kasten(seite > 0 ? 0 : -b, -11, b, 27, 8); c.fill(); c.fillStyle = PAPIER; kasten(seite > 0 ? 0 : -b, -14, b, 27, 8); c.fill(); text(t, seite * b / 2, .5, 17, TINTE); c.restore(); }
 function kran() {
-  const k = F.k, hoch = S.art ? 0 : Math.min(1, (S.zeit - (S.seilHoch || 0)) * 5), art = S.art, a = art ? ART[art] : null, t = S.seil, auf = art ? 1 - (1 - t) ** 3 * (1 - t * 1.200) : 0;
-  const lx = X(katzeX()), ly = V.oben - 1, x = X(kranX()), basis = Y(oben() + FALLHOEHE) - (art ? (1 - auf) * 95 * k : 0), kopfY = art ? basis - a.oben * k : Y(oben() + FALLHOEHE + 50), hy = art ? Math.max(ly + 16, kopfY - 9 * k) : ly + 16 + (kopfY - ly - 40) * (1 - hoch) * .8;
+  const k = F.k, hoch = S.art ? 0 : Math.min(1, (S.zeit - (S.seilHoch || 0)) * 5), art = S.art, a = art ? ART[art] : null, scheitel = art ? (S.kost ? MASZ[S.kost].ay - (S.kost === 'kaya-wikingerin' ? 8 : 3) : a.oben) : 0, t = S.seil, auf = art ? 1 - (1 - t) ** 3 * (1 - t * 1.200) : 0;
+  const lx = X(katzeX()), ly = V.oben - 1, x = X(kranX()), basis = Y(oben() + FALLHOEHE) - (art ? (1 - auf) * 95 * k : 0), kopfY = art ? basis - scheitel * k : Y(oben() + FALLHOEHE + 50), hy = art ? Math.max(ly + 16, kopfY - 9 * k) : ly + 16 + (kopfY - ly - 40) * (1 - hoch) * .8;
   c.strokeStyle = TINTE; c.lineWidth = 2.600; c.beginPath(); c.moveTo(lx, ly); c.lineTo(x, hy); c.stroke();
   if (art) {
     const w = kranNeigung(), g = a.gurt, m = S.flip ? -1 : 1, P = (u, v) => [x + (u * m * Math.cos(w) + v * Math.sin(w)) * k, basis + (u * m * Math.sin(w) - v * Math.cos(w)) * k], l = P(g[0], g[1]), r = P(g[2], g[3]), u = P((g[0] + g[2]) / 2, g[4] * 2 - (g[1] + g[3]) / 2);
     if (S.turm.length < 7) { c.save(); c.globalAlpha = .55 * auf; c.strokeStyle = PAPIER; c.lineWidth = 2.500; c.setLineDash([3, 9]); c.lineCap = 'round'; c.beginPath(); c.moveTo(x, basis + 6); c.lineTo(x, Y(oben()) - 4); c.stroke(); c.restore(); }
     c.lineWidth = Math.max(3, 1.300 * k); c.strokeStyle = '#a82517'; c.lineCap = 'round'; c.beginPath(); c.moveTo(...l); c.lineTo(x, hy + 4); c.lineTo(...r); c.stroke();
-    sticker(art, 'gross', x, basis, { dreh: w, flip: S.flip });
+    sticker(art, 'gross', x, basis, { kost: S.kost, dreh: w, flip: S.flip });
     for (const [b, f] of [[2.700, '#a82517'], [1.900, ROT]]) { c.lineWidth = b * k; c.strokeStyle = f; c.beginPath(); c.moveTo(...l); c.quadraticCurveTo(...u, ...r); c.stroke(); } c.lineCap = 'butt';
   }
   c.fillStyle = TINTE; kasten(lx - 21, ly, 42, 9, 3); c.fill(); c.fillStyle = PAPIER; for (const d of [-13, 13]) { c.beginPath(); c.arc(lx + d, ly + 3, 3, 0, 7); c.fill(); }
   c.fillStyle = GELB; c.strokeStyle = TINTE; c.lineWidth = 2.500; kasten(x - 10, hy - 9, 20, 15, 4); c.fill(); c.stroke(); c.fillStyle = TINTE; c.fillRect(x - 3, hy - 8, 6, 13);
-  if (art) { c.font = `400 15px ${GROSS}`; const b = c.measureText(a.name).width + 14, xs = x > V.cx + 12 ? x - 13 - b : x + 13; c.fillStyle = PAPIER; kasten(xs, hy - 14, b, 22, 7); c.fill(); text(a.name, xs + b / 2, hy - 2.500, 15, TINTE); }
+  if (art) { c.font = `400 15px ${GROSS}`; const n = S.kost ? KOST[S.kost].name : a.name, b = c.measureText(n).width + 14, xs = x > V.cx + 12 ? x - 13 - b : x + 13; c.fillStyle = PAPIER; kasten(xs, hy - 14, b, 22, 7); c.fill(); text(n, xs + b / 2, hy - 2.500, 15, TINTE); }
 }
 function schirmkatze(w) {
-  if (w.auf) { const a = ART[w.art], k = F.k; c.save(); c.translate(X(w.x), Y(w.y)); c.rotate(w.dreh); c.translate(0, -(a.oben + 17) * k); c.strokeStyle = PAPIER; c.lineWidth = 1.600; c.beginPath(); for (const u of [-25, -9, 9, 25]) { c.moveTo(u * k * w.auf, 0); c.lineTo(u * .3 * k, 24 * k); } c.stroke(); c.scale(k * w.auf, k * w.auf); Kulisse.male(c, Kulisse.SCHIRM); c.restore(); }
-  sticker(w.art, 'gross', X(w.x), Y(w.y), { dreh: w.dreh, flip: w.flip, saat: 1 });
+  if (w.held) { sticker(w.art, 'zu', X(w.x), Y(w.y), { kost: w.kost, dreh: w.dreh, flip: w.flip }); const g = Math.min(1, w.t * 4); sticker('maja', 'gross', X(w.x - w.held * (70 * (1 - g) + 6)), Y(w.y + ART[w.art].oben - 6 + 40 * (1 - g)), { kost: 'maja-super', flip: w.held > 0, dreh: w.held * .35 }); return; }
+  if (w.auf) { const a = ART[w.art], k = F.k * (w.f || 1); c.save(); c.translate(X(w.x), Y(w.y)); c.rotate(w.dreh); c.translate(0, -(a.oben + 17) * k); c.strokeStyle = PAPIER; c.lineWidth = 1.600; c.beginPath(); for (const u of [-25, -9, 9, 25]) { c.moveTo(u * k * w.auf, 0); c.lineTo(u * .3 * k, 24 * k); } c.stroke(); c.scale(k * w.auf, k * w.auf); Kulisse.male(c, Kulisse.SCHIRM); c.restore(); }
+  sticker(w.art, 'gross', X(w.x), Y(w.y), { kost: w.kost, f: w.f, dreh: w.dreh, flip: w.flip, saat: 1 });
 }
 function zollstock() {
   const k = F.k, x = X(-64.500), b = 7.600 * k, u = Math.min(V.H + 5, Y(-15)); if (u < -5) return;
@@ -269,7 +378,7 @@ function zollstock() {
 function fahnen() {
   const zeilen = Liste.zeilen(), ich = Liste.schluessel(S.name), x = X(-56.500); let letzte = -1e9;
   zeilen.forEach((z, i) => {
-    const y = Y(z.cm); if (y < -40 || y > V.H + 40 || (i && y - letzte < 40)) return; letzte = y; const erst = i === 0, vorbei = z.cm < S.hoehe;
+    const y = Y(z.cm); if (y < -40 || y > V.H + 40 || (i && y - letzte < 40)) return; letzte = y; const erst = i === 0, vorbei = hoeher(z);
     c.save(); if (vorbei) c.globalAlpha = .6;
     if (erst) { c.fillStyle = 'rgba(13,43,51,.22)'; c.fillRect(x, y + 1, V.W, 5); c.fillStyle = ROT; c.fillRect(x, y - 3, V.W, 6); c.fillStyle = PAPIER; for (let u = x + 4; u < V.W; u += 24) c.fillRect(u, y - 3, 11, 6); }
     const oben = erst ? (Liste.zustand === 'weg' ? 'Bestwert: ' : 'Rekord: ') + z.name : z.name; c.font = `800 14px ${KLEIN}`; const b1 = c.measureText(oben).width; c.font = `400 17px ${GROSS}`; const b = Math.max(b1, c.measureText(meter(z.cm)).width) + 26;
@@ -303,36 +412,54 @@ function kopf() {
   const s = spitze(), [oben, unten] = $('rekord').children;
   if (S.rekord) { setze(oben, 'Neuer Rekord: ' + S.name); setze(unten, meter(S.hoehe)); } else if (s) { setze(oben, (Liste.zustand === 'weg' ? 'Bestwert: ' : 'Rekord: ') + s.name); setze(unten, meter(s.cm)); } else { setze(oben, 'Rekord'); setze(unten, { laedt: '…', live: 'noch frei', weg: '–' }[Liste.zustand]); }
 }
+const seit = am => { if (!am) return 'Auf dem Thron'; const tag = t => Math.floor((t - new Date(t).getTimezoneOffset() * 6e4) / 864e5), n = tag(Date.now()) - tag(am); return n < 1 ? 'Seit heute auf dem Thron' : n === 1 ? 'Seit gestern auf dem Thron' : `Seit ${n} Tagen auf dem Thron`; };
 function anzeigen() {      // alles, was von Bestenliste und Namen abhängt
-  const s = spitze(), z = Liste.zeilen(), schild = $('schild'), n = Liste.sauber($('name').value); schild.textContent = '';
-  if (s) { const b = document.createElement('b'); b.textContent = meter(s.cm); schild.append(Liste.zustand === 'weg' ? 'Bestwert hier: ' : 'Zu knacken: ', b, ` von ${s.name}`); } else schild.textContent = { laedt: 'Rekord wird geladen …', live: 'Noch kein Rekord. Setz den ersten!', weg: 'Rekord gerade nicht abrufbar' }[Liste.zustand];
-  const best = n && Liste.bestwert(n); if (n || !$('namehinweis').dataset.fehlt) { $('namehinweis').textContent = best ? `Bestwert von ${n}: ${meter(best)}` : ''; delete $('namehinweis').dataset.fehlt; }
+  const s = spitze(), k = Liste.koenig(), z = Liste.zeilen(), n = Liste.sauber($('name').value), ich = n ? Liste.schluessel(n) : '', live = Liste.zustand === 'live';
+  setze($('s1'), k ? live ? seit(k.am) : 'Bestwert auf diesem Gerät' : ''); setze($('s2'), k ? `${k.name} · ${meter(k.cm)}` : { laedt: 'Rekord wird geladen …', live: 'Der Thron ist frei', weg: 'Rekord gerade nicht abrufbar' }[Liste.zustand]);
+  setze($('s3'), k ? live ? k.abgewehrt ? `${k.abgewehrt} ${k.abgewehrt === 1 ? 'Angriff' : 'Angriffe'} abgewehrt` : 'Noch kein Angriff abgewehrt' : '' : live ? 'Der erste Turm regiert.' : '');
+  $('spruch').hidden = !(k && k.spruch); setze($('spruch'), k && k.spruch ? `„${k.spruch}“` : '');
+  setze($('frage'), !k ? 'Wer spielt?' : k.id === ich ? 'Dein Thron! Noch höher?' : `Wer stürzt ${k.name} vom Thron?`); setze($('los'), k && k.id !== ich ? 'Angreifen' : 'Los geht’s');
+  const best = n && Liste.bestwert(n); if (n || !$('namehinweis').dataset.fehlt) { $('namehinweis').textContent = best ? `Bestwert von ${n}: ${meter(best)}.${k && k.id !== ich && k.cm >= best ? ` Es fehlen ${meter(k.cm - best + 1)}.` : ''}` : ''; delete $('namehinweis').dataset.fehlt; }
+  $('regel').hidden = innerHeight < 760 && !!Liste.merk.namen.length;      // wer schon gespielt hat, kennt die Regeln
+  if (S.bild === 'start') { hofstaat(); if (live) thronwache(k); }
   const namen = Liste.merk.namen; $('namen').hidden = namen.length < 2; $('namen').replaceChildren(...(namen.length < 2 ? [] : namen).map(x => { const b = document.createElement('button'); b.type = 'button'; b.textContent = x; b.setAttribute('aria-pressed', x === n); b.onclick = () => { $('name').value = x; anzeigen(); }; return b; }));
   $('stand').textContent = { laedt: 'Wird geladen …', live: Liste.darf === false ? 'Live für alle. Eintragen können sich nur eingeladene Mitspieler.' : 'Live für alle, die das Spiel öffnen.', weg: 'Die gemeinsame Liste ist gerade nicht erreichbar. Bis dahin zählt nur dieses Gerät.' }[Liste.zustand];
   $('leer').hidden = !!z.length || Liste.zustand === 'laedt'; reihen($('rangliste'), z.slice(0, 50).map((e, i) => [i, e]), true); $('ordnen').hidden = !Liste.darfOrdnen || !z.length; if (!Liste.darfOrdnen || !z.length) ordnen = false;
   $('ordnen').textContent = ordnen ? 'Fertig' : 'Einträge löschen'; if (S.bild === 'ende') auszug(); if (S.bild === 'spiel') kopf();
 }
+/* Merkt sich, ob jemand von diesem Gerät auf dem Thron saß, und meldet den Sturz genau einmal */
+let gestuerzt = null;
+function thronwache(k) {
+  const m = Liste.merk, war = m.thron, hier = k && m.namen.some(n => Liste.schluessel(n) === k.id);
+  if (war && war.id && k && k.id !== war.id && !hier && k.cm > war.cm && $('sturz').hidden) {
+    gestuerzt = war; const mehrere = m.namen.length > 1; $('sturztext').textContent = `${k.name} hat ${mehrere ? war.name : 'dich'} vom Thron gestoßen!`; $('sturzhoehe').textContent = `${meter(k.cm)} statt ${meter(war.cm)}`; $('sturz').hidden = false; $('zurueck').focus({ preventScroll: true });
+  }
+  const neu = hier ? { id: k.id, name: k.name, cm: k.cm } : ''; if (JSON.stringify(neu) !== JSON.stringify(war)) { m.thron = neu; Liste.sichern(); }
+}
 let ordnen = false, sicher = '';
 function reihen(ol, paare, voll) {
   const ich = Liste.schluessel(S.name || $('name').value);
   ol.replaceChildren(...paare.map(([i, e]) => {
-    const li = document.createElement('li'), [p, w, h] = ['platz', 'wer', 'wie'].map(k => { const s = document.createElement('span'); s.className = k; li.append(s); return s; }); p.textContent = i + 1; w.textContent = e.name; h.textContent = meter(e.cm); if (e.id === ich) li.className = 'ich';
+    const li = document.createElement('li'), [p, w, h] = ['platz', 'wer', 'wie'].map(k => { const s = document.createElement('span'); s.className = k; li.append(s); return s; }); p.textContent = i + 1; w.textContent = e.name; if (voll) { const t = document.createElement('small'); t.textContent = titel(e.cm); w.append(t); } h.textContent = meter(e.cm); if (e.id === ich) li.className = 'ich';
     if (voll && ordnen) { const b = document.createElement('button'); b.type = 'button'; b.textContent = sicher === e.id ? 'Wirklich?' : 'Löschen'; b.setAttribute('aria-label', `${e.name} löschen`); b.onclick = () => { if (sicher !== e.id) { sicher = e.id; anzeigen(); return; } sicher = ''; b.disabled = true; Liste.loeschen(e.id).catch(() => { $('stand').textContent = 'Löschen hat nicht geklappt. Versuch es gleich noch einmal.'; }); }; li.append(b); }
     return li;
   }));
 }
-function auszug() { const z = Liste.zeilen(), ich = z.findIndex(e => e.id === Liste.schluessel(S.name)), eng = V.H < 700 ? 3 : 5, p = z.slice(0, eng).map((e, i) => [i, e]); if (ich >= eng) p.splice(eng - 1, 1, [ich, z[ich]]); reihen($('auszug'), p, false); }
+function auszug() { const z = Liste.zeilen(), ich = z.findIndex(e => e.id === Liste.schluessel(S.name)), eng = V.H < 700 || !$('spruchform').hidden ? 3 : 5, p = z.slice(0, eng).map((e, i) => [i, e]); if (ich >= eng) p.splice(eng - 1, 1, [ich, z[ich]]); reihen($('auszug'), p, false); }
 
 function ende() {
   const cm = Math.round(S.hoehe), vorherErster = spitze(), alt = Liste.bestwert(S.name), ich = Liste.schluessel(S.name); $('tipp').classList.add('aus');
-  $('endhoehe').textContent = meter(cm); $('endzahlen').textContent = `${S.name}: ${katzen(S.anzahl)}${S.genau ? `, ${S.genau}-mal genau getroffen` : ''}`;
+  const koenig = Liste.koenig(), geknackt = cm > 0 && (!vorherErster || cm > vorherErster.cm); $('noch').hidden = true; $('spruchform').hidden = true; S.stoer = null;
+  $('endhoehe').textContent = meter(cm); $('endzahlen').textContent = `${S.name}, ${titel(cm)}: ${katzen(S.anzahl)}${S.genau ? `, ${S.genau}-mal genau getroffen` : ''}`;
   const v = VERGLEICH.filter(x => x[0] <= cm).pop(), hoch = v ? `Höher als ${v[1]}. ` : '';
-  let u; if (cm > 0 && (!vorherErster || cm > vorherErster.cm)) { u = `Neuer Rekord! ${hoch}`; if (!S.rekord) { Ton.rekord(); konfetti(); } }
+  let u; if (geknackt) { u = vorherErster && vorherErster.id !== ich ? `Neuer Rekord! ${vorherErster.name} ist gestürzt, der Thron gehört dir. ` : `Neuer Rekord! ${hoch}`; if (!S.rekord) { Ton.rekord(); konfetti(); } }
   else if (vorherErster) { const f = Math.max(1, vorherErster.cm - cm); u = vorherErster.id === ich ? `${hoch}Dein eigener Rekord liegt ${meter(f)} höher.` : `${hoch}Auf ${vorherErster.name} fehlen dir noch ${meter(f)}.`; if (cm > alt && alt) u = `Neuer eigener Bestwert! Auf ${vorherErster.name} fehlen noch ${meter(f)}.`; } else u = 'Das geht höher. Gleich nochmal?';
   if (Liste.zustand === 'weg' && u.startsWith('Neuer Rekord')) u = `Neuer Bestwert auf diesem Gerät! ${hoch}`;
   if (Liste.darf === false && u.startsWith('Neuer Rekord')) u = `Damit hättest du den Rekord geknackt! ${hoch}`;
+  if (koenig && koenig.id !== ich && !geknackt && S.anzahl > 0 && Liste.zustand === 'live') { Liste.angriff(koenig); const n = koenig.abgewehrt + 1; u += ` Damit hat ${koenig.name} ${n === 1 ? 'den ersten Angriff' : n + ' Angriffe'} abgewehrt.`; }
+  if (geknackt && !S.krone && S.turm.length + S.boden.length) S.krone = { t: 0, x: 0, y: 130, sx: 0, sy: 130, dreh: 0, s: .5 };
   $('urteil').textContent = u.trim(); $('gespeichert').textContent = ''; bild('ende'); auszug(); einstellen();
-  if (cm > 0) { $('gespeichert').textContent = 'Wird gespeichert …'; Liste.speichern({ name: S.name, cm, katzen: S.anzahl, genau: S.genau, am: Date.now() }).then(a => { $('gespeichert').textContent = { geteilt: 'Eingetragen. Alle Mitspieler sehen deinen Turm.', schonda: `Dein Bestwert bleibt bei ${meter(Math.max(alt, cm))}.`, nurlesen: 'Dein Turm zählt nur auf diesem Gerät: Eintragen können sich eingeladene Mitspieler.', lokal: 'Gespeichert auf diesem Gerät. Die gemeinsame Liste ist hier nicht erreichbar.', fehler: 'Gerade keine Verbindung zur Liste. Dein Turm wird beim nächsten Öffnen nachgetragen.' }[a]; anzeigen(); }); }
+  if (cm > 0) { $('gespeichert').textContent = 'Wird gespeichert …'; Liste.speichern({ name: S.name, cm, katzen: S.anzahl, genau: S.genau, am: Date.now() }).then(a => { $('gespeichert').textContent = { geteilt: 'Eingetragen. Alle Mitspieler sehen deinen Turm.', schonda: `Dein Bestwert bleibt bei ${meter(Math.max(alt, cm))}.`, nurlesen: 'Dein Turm zählt nur auf diesem Gerät: Eintragen können sich eingeladene Mitspieler.', lokal: 'Gespeichert auf diesem Gerät. Die gemeinsame Liste ist hier nicht erreichbar.', fehler: 'Gerade keine Verbindung zur Liste. Dein Turm wird beim nächsten Öffnen nachgetragen.' }[a]; if (a === 'geteilt' && geknackt && S.bild === 'ende') { const t = spitze(); if (t && t.id === ich) { Liste.merk.thron = { id: t.id, name: t.name, cm: t.cm }; Liste.sichern(); $('spruchfeld').value = ''; $('spruchform').hidden = false; $('spruchform').dataset.cm = t.cm; } } anzeigen(); }); }
   $('nochmal').focus({ preventScroll: true });
 }
 function anmelden(e) {
@@ -344,6 +471,12 @@ function pausieren(an) { if (an && S.bild !== 'spiel') return; S.pause = an; $('
 const listeZeigen = an => { $('liste').hidden = !an; if (an) { ordnen = false; sicher = ''; anzeigen(); $('listezu').focus({ preventScroll: true }); } };
 
 $('anmelden').addEventListener('submit', anmelden); $('name').addEventListener('input', anzeigen);
+$('spruchform').addEventListener('submit', async e => {
+  e.preventDefault(); const t = Liste.sauber($('spruchfeld').value, 60), f = $('spruchform'); if (!t) { $('spruchfeld').focus(); return; } $('spruchfeld').blur(); f.hidden = true; auszug();
+  $('gespeichert').textContent = await Liste.spruch(S.name, Number(f.dataset.cm), t) ? `Dein Spruch hängt am Thron: „${t}“` : 'Der Spruch kam gerade nicht an. Der Rekord zählt trotzdem.';
+});
+$('spaeter').onclick = () => { $('sturz').hidden = true; };
+$('zurueck').onclick = () => { $('sturz').hidden = true; if (gestuerzt) $('name').value = gestuerzt.name; anmelden(); };
 $('nochmal').onclick = () => { Ton.wach(); losgehts(); }; $('wechsel').onclick = () => { S.name = ''; startbild(); $('name').value = ''; anzeigen(); $('name').focus(); };
 $('schild').onclick = () => { if (V.W < 980) listeZeigen(true); }; document.querySelectorAll('[data-liste]').forEach(b => { b.onclick = () => listeZeigen(true); }); $('listezu').onclick = () => listeZeigen(false);
 $('ordnen').onclick = () => { ordnen = !ordnen; sicher = ''; anzeigen(); };
@@ -351,8 +484,8 @@ $('pauseknopf').onclick = () => pausieren(true); $('weiter').onclick = () => pau
 const tonStellen = () => { const an = Liste.merk.laut; Ton.an = an; $('tonknopf').setAttribute('aria-pressed', an); $('tonknopf').setAttribute('aria-label', an ? 'Ton ausschalten' : 'Ton einschalten'); $('tonpause').textContent = an ? 'Ton ausschalten' : 'Ton einschalten'; };
 $('tonknopf').onclick = $('tonpause').onclick = () => { Liste.merk.laut = !Liste.merk.laut; Liste.sichern(); tonStellen(); Ton.klick(); };
 const whatsapp = t => { const l = document.createElement('a'); l.href = 'https://wa.me/?text=' + encodeURIComponent(`${t} ${location.origin + location.pathname}`); l.target = '_blank'; l.rel = 'noopener'; l.click(); };
-$('einladen').onclick = () => { const s = spitze(); whatsapp(s ? `Der Rekord beim Katzenturm liegt bei ${meter(s.cm)} (${s.name}). Schaffst du mehr?` : 'Staple Avi, Kaya und Maja beim Katzenturm. Wie hoch kommst du?'); };
-$('fordern').onclick = () => whatsapp(`Mein Katzenturm ist ${meter(Math.round(S.hoehe))} hoch, mit ${katzen(S.anzahl)}. Schaffst du mehr?`);
+$('einladen').onclick = () => { const s = spitze(); whatsapp(s ? `${s.name} sitzt mit ${meter(s.cm)} auf dem Katzenthron. Stürzt du ${s.name}?` : 'Staple Avi, Kaya und Maja beim Katzenturm. Wie hoch kommst du?'); };
+$('fordern').onclick = () => { const s = spitze(); whatsapp(s && s.id === Liste.schluessel(S.name) ? `Ich sitze mit ${meter(s.cm)} auf dem Katzenthron. Trau dich!` : `Mein Katzenturm ist ${meter(Math.round(S.hoehe))} hoch, mit ${katzen(S.anzahl)}. Schaffst du mehr?`); };
 cv.addEventListener('pointerdown', e => { if (e.button) return; e.preventDefault(); if (document.activeElement === $('name')) $('name').blur(); loslassen(); });
 cv.addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('keydown', e => {
@@ -368,7 +501,7 @@ function los() {
   S.name = ''; tonStellen(); startbild();
   Liste.start(anzeigen);
   laden().then(() => {
-    figR = 0; messen();
+    figR = 0; messen(); ladenKost();
   });
   messen(); requestAnimationFrame(laufen);
   if (document.fonts && document.fonts.load) Promise.all([document.fonts.load('400 20px "Lilita One"'), document.fonts.load('800 14px Nunito')]).then(messen, () => {});

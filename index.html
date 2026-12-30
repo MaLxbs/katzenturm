@@ -42,7 +42,7 @@ button{cursor:pointer;touch-action:manipulation}
 <style>
 #buehne{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
 </style>
-<canvas id="buehne" role="img" aria-label="Garten mit Avi, Kaya und Maja, die aufeinander sitzen. Im Spiel: der wachsende Katzenturm neben einem Zollstock."></canvas>
+<canvas id="buehne" role="img" aria-label="Avi, Kaya und Maja am Katzenthron. Im Spiel: der wachsende Katzenturm neben einem Zollstock."></canvas>
 
 <style>
 #kopf{position:absolute;inset:0 0 auto;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px;padding:7px 12px 19px;background:var(--gelb);transition:transform .35s cubic-bezier(.2,.9,.3,1.1);pointer-events:none}
@@ -59,9 +59,11 @@ button{cursor:pointer;touch-action:manipulation}
 #ecke{position:absolute;right:10px;top:80px}
 .rund{width:44px;height:44px;border:0;border-radius:50%;padding:11px;background:var(--papier);box-shadow:0 3px 0 rgba(13,43,51,.3)}
 .rund svg{display:block;width:22px;height:22px;fill:none;stroke:var(--tinte);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
-#tonknopf{margin-left:auto;background:var(--gelb);box-shadow:none}.rund[aria-pressed=false] .welle{display:none}.rund[aria-pressed=true] .stumm{display:none}
+#start .blattton{position:absolute;right:16px;top:7px}#start label{padding-right:52px;margin-bottom:12px}#tonknopf{background:var(--gelb);box-shadow:none}.rund[aria-pressed=false] .welle{display:none}.rund[aria-pressed=true] .stumm{display:none}
 #tipp{position:absolute;left:50%;bottom:62px;max-width:min(340px,calc(100% - 32px));width:max-content;transform:translateX(-50%);padding:9px 16px;border-radius:14px;background:var(--papier);text-align:center;font-weight:800;line-height:1.3;box-shadow:0 3px 0 rgba(13,43,51,.28);transition:opacity .25s;pointer-events:none}
 #tipp.aus{opacity:0}
+#noch{position:absolute;left:0;right:0;bottom:128px;width:max-content;margin:0 auto;padding:7px 18px 8px;border-radius:16px;background:var(--rot);color:#fff;font:400 31px/1.1 var(--gross);box-shadow:0 3px 0 #a82517;pointer-events:none}
+[data-bild=start] #noch,[data-bild=ende] #noch{display:none}
 [data-bild=start] #kopf,[data-bild=ende] #kopf{transform:translateY(-110%)}
 [data-bild=start] #ecke,[data-bild=ende] #ecke{display:none}
 [data-bild=start] #tipp,[data-bild=ende] #tipp{display:none}
@@ -74,40 +76,44 @@ button{cursor:pointer;touch-action:manipulation}
 <div id="ecke">
   <button class="rund" id="pauseknopf" type="button" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
 </div>
+<p id="noch" hidden></p>
 <p id="tipp" class="aus" role="status" style="margin:0"></p>
 
 <style>
 #titel{position:absolute;left:0;right:0;top:8px;margin:0;pointer-events:none;text-align:center}
 #titel svg{display:block;width:min(92%,430px);margin:auto;overflow:visible;filter:drop-shadow(0 4px 0 rgba(13,43,51,.26))}
 #titel text{font:400 66px "Lilita One","Arial Black",Impact,sans-serif;fill:var(--rot);stroke:var(--papier);stroke-width:15;stroke-linejoin:round;paint-order:stroke}
-#schild{position:absolute;left:50%;top:100px;width:max-content;transform:translateX(-50%) rotate(-1.5deg);max-width:calc(100% - 32px);padding:7px 16px 8px;border:3px solid var(--tinte);border-radius:12px;background:var(--gelb);font-weight:800;line-height:1.2;text-align:center;box-shadow:0 4px 0 rgba(13,43,51,.3)}
-#schild b{font:400 23px/1 var(--gross);white-space:nowrap}
+#schild{position:absolute;left:50%;top:100px;width:max-content;transform:translateX(-50%) rotate(-1deg);max-width:calc(100% - 32px);padding:7px 16px 8px;border:3px solid var(--tinte);border-radius:12px;background:var(--gelb);font-weight:800;line-height:1.2;text-align:center;box-shadow:0 4px 0 rgba(13,43,51,.3)}
+#schild span{display:block;font-size:14px}#schild span:empty{display:none}
+#schild b{display:block;margin:2px 0;font:400 25px/1.1 var(--gross);color:#a82517}
+#spruch{position:absolute;left:55%;top:200px;z-index:1;width:max-content;max-width:min(180px,44%);margin:0;padding:8px 12px;border:2.5px solid var(--tinte);border-radius:14px 14px 14px 2px;background:var(--papier);font-weight:800;font-size:15px;line-height:1.25;overflow-wrap:anywhere;pointer-events:none}
 #start label{display:block;font:400 21px/1.2 var(--gross);margin-bottom:7px}
 #start .reihe{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
 #name{width:100%;min-height:52px;padding:8px 14px;border:2.5px solid var(--tinte);border-radius:14px;background:#fff;font-size:18px;font-weight:800}
 #name::placeholder{color:#6b8087;opacity:1}
-#namehinweis{margin:7px 0 0;font-size:14px;color:var(--matt);min-height:20px}
-#namen{display:flex;gap:8px;margin:2px -18px 0;padding:0 18px;overflow-x:auto;scrollbar-width:none}
+#namehinweis{margin:7px 0 0;font-size:14px;color:var(--matt)}#namehinweis:empty{display:none}
+#namen{display:flex;gap:8px;margin:11px -18px 0;padding:0 18px;overflow-x:auto;scrollbar-width:none}
 #namen::-webkit-scrollbar{display:none}
 #namen button{flex:none;min-height:44px;padding:4px 15px;border:2px solid var(--linie);border-radius:22px;background:#fff;font-weight:800;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #namen button[aria-pressed=true]{border-color:var(--tinte);background:var(--gelb)}
 #start .regel{margin:11px 0 2px;line-height:1.4}
 .links{display:flex;flex-wrap:wrap;align-items:center;gap:0 18px}
-@media(max-height:620px){#titel svg{width:min(66%,300px)}#schild{top:76px}#start .regel{display:none}}
+@media(max-height:620px){#titel svg{width:min(66%,300px)}#schild{top:70px;padding-block:4px}#start .regel{display:none}}
 @media(max-height:480px) and (min-width:600px){.blatt{left:12px;right:auto;bottom:12px;width:366px;max-height:calc(100% - 24px);border-radius:20px;padding-inline:18px}#titel{left:390px;right:12px}#titel svg{width:min(100%,300px)}#schild{left:calc(50% + 189px);top:70px}#spiel #tipp{left:12px;bottom:12px;max-width:210px;transform:none}}
-[data-bild]:not([data-bild=start]) :is(#titel,#schild,#start){display:none}
+[data-bild]:not([data-bild=start]) :is(#titel,#schild,#start,#spruch){display:none}
 </style>
 <h1 id="titel"><svg viewBox="0 0 400 92" role="img" aria-label="Der Katzenturm"><text x="200" y="70" text-anchor="middle" textLength="352" lengthAdjust="spacingAndGlyphs">Katzenturm</text></svg></h1>
-<button id="schild" type="button">Rekord wird geladen …</button>
+<button id="schild" type="button"><span id="s1"></span><b id="s2">Rekord wird geladen …</b><span id="s3"></span></button>
+<p id="spruch" hidden></p>
 <section id="start" class="blatt" aria-label="Start">
   <form id="anmelden" autocomplete="off">
-    <label for="name">Wer spielt?</label>
+    <label for="name" id="frage">Wer spielt?</label>
     <div class="reihe"><input id="name" maxlength="16" placeholder="Dein Name" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="go"><button class="knopf" id="los">Los geht’s</button></div>
     <p id="namehinweis" role="status"></p>
     <div id="namen" aria-label="Zuletzt an diesem Gerät"></div>
   </form>
   <p class="regel" id="regel">Tippe, und die Katze am Kran fällt. Staple so hoch du kannst: Dreimal daneben oder Turm gekippt, dann ist Schluss.</p>
-  <div class="links"><button class="link" type="button" data-liste>Bestenliste</button><button class="link" id="einladen" type="button">Per WhatsApp einladen</button><button class="rund" id="tonknopf" type="button" aria-label="Ton" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M3 9.500v5h4l5 4v-13l-5 4z"/><path class="welle" d="M16 9a4 4 0 0 1 0 6M18.700 6.300a8 8 0 0 1 0 11.4"/><path class="stumm" d="M16.500 9.500l5 5M21.500 9.500l-5 5"/></svg></button></div>
+  <div class="links"><button class="link" type="button" data-liste>Bestenliste</button><button class="link" id="einladen" type="button">Per WhatsApp einladen</button><button class="rund blattton" id="tonknopf" type="button" aria-label="Ton" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M3 9.500v5h4l5 4v-13l-5 4z"/><path class="welle" d="M16 9a4 4 0 0 1 0 6M18.700 6.300a8 8 0 0 1 0 11.4"/><path class="stumm" d="M16.500 9.500l5 5M21.500 9.500l-5 5"/></svg></button></div>
 </section>
 
 <style>
@@ -116,6 +122,11 @@ button{cursor:pointer;touch-action:manipulation}
 #ende .kopfzeile p{margin:0 0 4px;line-height:1.3}
 #urteil{margin:10px 0 0;font:400 21px/1.2 var(--gross)}
 #auszug{margin:10px 0 0}
+#spruchform{margin:12px 0 4px;padding:12px;border-radius:16px;background:var(--gelb)}
+#spruchform label{display:block;margin-bottom:7px;font-weight:800;line-height:1.3}
+#spruchform .reihe{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+#spruchform input{width:100%;min-height:48px;padding:6px 12px;border:2.5px solid var(--tinte);border-radius:12px;background:#fff;font-size:16px;font-weight:800}
+#spruchform .knopf{min-height:48px;padding:6px 16px;font-size:19px}
 #endknoepfe{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:12px;margin-top:14px}
 #endknoepfe .knopf{padding-inline:8px}
 #endknoepfe .hell{font-size:18px}
@@ -129,12 +140,14 @@ button{cursor:pointer;touch-action:manipulation}
 .rangliste .platz{font:400 18px/1 var(--gross);text-align:center;color:var(--matt)}
 .rangliste li:first-child .platz,.rangliste .ich .platz{color:var(--tinte)}
 .rangliste .wer{font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rangliste small{display:block;font-size:13px;line-height:1.2;color:var(--matt);overflow:hidden;text-overflow:ellipsis}.rangliste .ich small{color:var(--tinte)}
 .rangliste .wie{font:400 19px/1 var(--gross);white-space:nowrap;font-variant-numeric:tabular-nums}
 .rangliste button{min-height:36px;padding:2px 10px;border:2px solid var(--rot);border-radius:10px;background:#fff;color:#a82517;font-size:14px;font-weight:800}
 </style>
 <section id="ende" class="blatt" aria-label="Ergebnis">
   <div class="kopfzeile"><h2 id="endhoehe">0,00 m</h2><p id="endzahlen"></p></div>
   <p id="urteil" role="status"></p>
+  <form id="spruchform" hidden><label for="spruchfeld">Dein Spruch für alle, die dich stürzen wollen:</label><div class="reihe"><input id="spruchfeld" maxlength="60" placeholder="Da kommst du nie hin!" autocomplete="off" enterkeyhint="send"><button class="knopf">Sagen</button></div></form>
   <ol id="auszug" class="rangliste"></ol>
   <div id="endknoepfe"><button class="knopf" id="nochmal" type="button">Nochmal</button><button class="knopf hell" id="wechsel" type="button">Anderer Spieler</button></div>
   <p id="gespeichert" role="status"></p>
@@ -158,9 +171,15 @@ button{cursor:pointer;touch-action:manipulation}
   #titel{left:28px;right:auto;top:26px;width:390px}#titel svg{width:100%}
   #schild{left:223px;top:136px}
   #ecke{right:332px;top:92px}
-  #tipp{left:calc(50% - 160px)}
+  #tipp{left:calc(50% - 160px)}#noch{right:320px}
   #rangliste li{grid-template-columns:22px minmax(0,1fr) auto auto;gap:7px;padding-inline:4px}#rangliste button{padding:2px 7px;font-size:13px}
 }
+#sturz{position:absolute;inset:0;z-index:4;display:grid;align-content:center;justify-items:center;gap:14px;padding:24px;background:rgba(13,43,51,.86);overflow:hidden}
+#sturz h2{margin:0;max-width:340px;color:var(--papier);text-align:center;font:400 34px/1.12 var(--gross);overflow-wrap:anywhere}
+#sturz p{margin:-6px 0 8px;color:var(--gelb);font:400 22px/1.2 var(--gross)}
+#sturz img{width:120px;animation:rollen 2.2s cubic-bezier(.3,.2,.5,1) both}
+#sturz .knopf{width:min(320px,100%)}
+@keyframes rollen{0%{transform:translate(0,-260px)}28%{transform:translate(0,0)}38%{transform:translate(-14px,-40px) rotate(-40deg)}50%{transform:translate(-34px,0) rotate(-95deg)}100%{transform:translate(0,0) rotate(-360deg)}}
 #pause{position:absolute;inset:0;z-index:2;display:grid;place-content:center;justify-items:stretch;gap:14px;padding:24px;background:rgba(13,43,51,.72)}
 #pause h2{margin:0 0 4px;color:var(--papier);text-align:center;font:400 44px/1 var(--gross)}
 </style>
@@ -171,13 +190,15 @@ button{cursor:pointer;touch-action:manipulation}
   <ol id="rangliste" class="rangliste"></ol>
   <button class="link" id="ordnen" type="button" hidden>Einträge löschen</button>
 </aside>
+<div id="sturz" hidden><img src="katzen/krone.webp" alt=""><h2 id="sturztext"></h2><p id="sturzhoehe"></p><button class="knopf" id="zurueck" type="button">Thron zurückerobern</button><button class="knopf hell" id="spaeter" type="button">Später</button></div>
 <div id="pause" hidden><h2>Pause</h2><button class="knopf" id="weiter" type="button">Weiter</button><button class="knopf hell" id="tonpause" type="button">Ton aus</button><button class="knopf hell" id="aufhoeren" type="button">Runde beenden</button></div>
 </main>
 
-<script src="katzen/masse.js"></script>
-<script src="kulisse.js"></script>
-<script src="ton.js"></script>
-<script src="bestenliste.js"></script>
-<script src="spiel.js"></script>
+<script src="katzen/masse.js?v=2"></script>
+<script src="katzen/kostueme.js?v=2"></script>
+<script src="kulisse.js?v=2"></script>
+<script src="ton.js?v=2"></script>
+<script src="bestenliste.js?v=2"></script>
+<script src="spiel.js?v=2"></script>
 </body>
 </html>
