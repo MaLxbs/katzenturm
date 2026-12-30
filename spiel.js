@@ -218,7 +218,7 @@ function stoerSchritt(dt) {
   const T = S.zeit, m = S.ruhig ? 0 : 1; let o = S.stoer;
   if (!o && S.bild === 'spiel' && S.hoehe > 500 && !S.finale) {
     if (!S.stoerAb) S.stoerAb = T + zufall(2, 6);
-    if (T > S.stoerAb && T - S.verlust > 4 && !Meme.karte && S.tippBis < T && !S.worte.some(w => w.lang > 1.2)) { const l = Object.keys(STOER).filter(a => a !== S.stoerAlt), art = S.stoerTest || l[Math.floor(Math.random() * l.length)]; o = S.stoer = { art, t: 0, s: Math.random() < .5 ? 1 : -1 }; S.stoerAlt = art; wort(STOER[art], 0, S.hoehe - 46, 29, ROT, 1.7); if (art === 'gurke') { Ton.alarm(); if (Math.random() < .6) spaeter(1.6, () => Meme.bald('raus')); } else if (art === 'robo') Ton.robo(); }
+    if (T > S.stoerAb && T - S.verlust > 4 && !Meme.karte && S.tippBis < T && !S.worte.some(w => w.lang > 1.2)) { const l = Object.keys(STOER).filter(a => a !== S.stoerAlt), art = S.stoerTest || l[Math.floor(Math.random() * l.length)]; o = S.stoer = { art, t: 0, s: Math.random() < .5 ? 1 : -1 }; S.stoerAlt = art; wort(STOER[art], 0, S.hoehe - 46, 29, ROT, 1.7); if (art === 'gurke') { Ton.alarm(); if (Math.random() < .6) spaeter(1.6, () => Meme.bald('doch')); } else if (art === 'robo') Ton.robo(); }
   }
   S.windZiel = 0; let tempo = 1;
   if (o) {
@@ -242,7 +242,7 @@ function daneben(a, d) {
   S.weg.push({ art: a.art, kost: a.kost, flip: a.flip, x: a.x, y: a.y, vx: streift ? s * 70 : s * 12, vy: streift ? 105 : -a.vy * .45, dreh: a.dreh, w: streift ? s * 3.4 : s * 1.2, t: 0 });
   wort(S.leben ? ['Daneben!', 'Abgerutscht!', 'Hoppla!'][Math.floor(Math.random() * 3)] : 'Letztes Leben weg!', a.x * .6, a.y + 34, 25, TINTE); try { navigator.vibrate && navigator.vibrate(60); } catch { /* egal */ }
   if (S.leben > 0) spaeter(.5, naechste);
-  if (S.leben > 0 && Math.random() < .85) spaeter(.32, () => { const n = Meme.wahl(S.leben === 1 ? ['saxophon', 'panik', 'losmit'] : ['erlauben', 'bruder', 'ruediger', 'kante']); $('tipp').classList.add('aus'); S.tippBis = 0; Meme.zeig(n, { art: a.art, name: S.name, hoch: meter(S.hoehe) }); });
+  if (S.leben > 0 && Math.random() < .85) spaeter(.32, () => { const n = Meme.wahl(S.leben === 1 ? ['losmit', 'saxophon', 'panik'] : ['ruediger', 'erlauben', 'kante', 'bruder']); $('tipp').classList.add('aus'); S.tippBis = 0; Meme.zeig(n, { art: a.art, name: S.name, hoch: meter(S.hoehe), cm: S.hoehe }); });
   if (S.leben <= 0) spaeter(.9, () => { S.schwenk = { t: 0, von: F.kam, dauer: Math.min(2.200, .8 + F.kam / 1300) }; S.bild = 'schwenk'; });
 }
 /* Der Teil über der schwachen Stelle kippt weg. Katzen landen auf den Pfoten. */
@@ -251,13 +251,13 @@ function kippen() {
   const j = l.j, py = j < 0 ? 0 : ys[j + 1], px = (j < 0 ? 0 : pos[j]) + s * l.halt * .8, weg = S.turm.splice(j + 1);
   S.kipp = { t: 0, dauer: .6, s, px, py, max: Math.min(.5, 62 / (y - py + 30)), stuecke: weg.map((q, i) => ({ q, x0: pos[j + 1 + i], y0: ys[j + 1 + i], x: 0, y: 0, dreh: 0, frei: false, da: false })) };
   S.bild = 'kippt'; S.lage = lage(S.turm); S.wackel = 0; S.art = null; S.kombi = 0; Ton.knarz(); wort('Der Turm kippt!', 0, y + 22, 31, ROT, 1.600);
-  if (Math.random() < .85) spaeter(.4, () => { const oberste = S.kipp && S.kipp.stuecke[S.kipp.stuecke.length - 1]; Meme.zeig(Meme.wahl(['kranplatz', 'komisch', 'dasbinich', 'verkatzt']), { punkt: () => oberste && { x: X(oberste.x), y: Y(oberste.y) - 22 * F.k, r: 34 * F.k * oberste.q.fd } }); });
+  if (Math.random() < .85) spaeter(.4, () => { const oberste = S.kipp && S.kipp.stuecke[S.kipp.stuecke.length - 1]; Meme.zeig(Meme.wahl(['raus', 'kranplatz', 'komisch', 'dasbinich', 'verkatzt']), { punkt: () => oberste && { x: X(oberste.x), y: Y(oberste.y) - 22 * F.k, r: 34 * F.k * oberste.q.fd } }); });
   weg.slice(-4).forEach((q, i) => Ton.miau(q.art, 'fall', .15 + i * .16, .65)); try { navigator.vibrate && navigator.vibrate([40, 40, 90]); } catch { /* egal */ }
 }
 /* Zum Schluss passt je nach Ausgang noch ein Meme, aber nicht zwei direkt hintereinander */
 function schluss() {
   const cm = Math.round(S.hoehe), k = spitze(), fehlt = k ? k.cm - cm + 1 : 0; let n = '', d = {};
-  if (S.rekord || (cm > 0 && !k)) { n = 'koenig'; d = { wer: KOENIG[wappen({ id: Liste.schluessel(S.name) })] }; } else if (k && fehlt <= 60 && cm > 150) { n = 'ragebait'; d = { cm: fehlt }; } else if (cm < 300) n = Meme.wahl(['pinguin', 'erwartung', 'jelegen']); else if (Math.random() < .7) n = Meme.wahl(k && k.id !== Liste.schluessel(S.name) ? ['tuersteher', 'fertig', 'jelegen', 'fehler'] : ['fertig', 'jelegen', 'fehler']);
+  if (S.rekord || (cm > 0 && !k)) { n = 'koenig'; d = { wer: KOENIG[wappen({ id: Liste.schluessel(S.name) })] }; } else if (k && fehlt <= 60 && cm > 150) { n = 'ragebait'; d = { cm: fehlt }; } else if (cm < 300) n = Meme.wahl(['pinguin', 'erwartung', 'jelegen']); else if (Math.random() < .7) n = Meme.wahl(k && k.id !== Liste.schluessel(S.name) ? ['tuersteher', 'jelegen', 'fertig', 'fehler'] : ['jelegen', 'fertig', 'fehler']);
   if (!n || (Meme.ruheSeit < 5 && n !== 'koenig' && n !== 'ragebait') || !Meme.zeig(n, d, ende)) ende();
 }
 function kippSchritt(dt) {
@@ -476,11 +476,11 @@ function ende() {
   $('nochmal').focus({ preventScroll: true });
 }
 function anmelden(e) {
-  if (e) e.preventDefault(); const n = Liste.sauber($('name').value); Ton.wach();
+  if (e) e.preventDefault(); const n = Liste.sauber($('name').value); Ton.wach(); Stimme.wecken();
   if (!n) { $('namehinweis').textContent = 'Erst dein Name, dann die Katzen: So steht er später beim Rekord.'; $('namehinweis').dataset.fehlt = 1; $('name').focus(); return; }
   S.name = Liste.merk.name = n; Liste.merk.namen = [n, ...Liste.merk.namen.filter(x => Liste.schluessel(x) !== Liste.schluessel(n))].slice(0, 5); Liste.sichern(); $('name').blur(); losgehts();
 }
-function pausieren(an) { if (an && S.bild !== 'spiel') return; if (an) Meme.tippen(); S.pause = an; $('pause').hidden = !an; if (an) $('weiter').focus({ preventScroll: true }); }
+function pausieren(an) { if (an && S.bild !== 'spiel') return; if (an) Meme.weg(); S.pause = an; $('pause').hidden = !an; if (an) $('weiter').focus({ preventScroll: true }); }
 const listeZeigen = an => { $('liste').hidden = !an; if (an) { ordnen = false; sicher = ''; anzeigen(); $('listezu').focus({ preventScroll: true }); } };
 
 $('anmelden').addEventListener('submit', anmelden); $('name').addEventListener('input', anzeigen);
@@ -490,7 +490,7 @@ $('spruchform').addEventListener('submit', async e => {
 });
 $('spaeter').onclick = () => { $('sturz').hidden = true; };
 $('zurueck').onclick = () => { $('sturz').hidden = true; if (gestuerzt) $('name').value = gestuerzt.name; anmelden(); };
-$('nochmal').onclick = () => { Ton.wach(); losgehts(); }; $('wechsel').onclick = () => { S.name = ''; startbild(); $('name').value = ''; anzeigen(); $('name').focus(); };
+$('nochmal').onclick = () => { Ton.wach(); Stimme.wecken(); losgehts(); }; $('wechsel').onclick = () => { S.name = ''; startbild(); $('name').value = ''; anzeigen(); $('name').focus(); };
 $('schild').onclick = () => { if (V.W < 980) listeZeigen(true); }; document.querySelectorAll('[data-liste]').forEach(b => { b.onclick = () => listeZeigen(true); }); $('listezu').onclick = () => listeZeigen(false);
 $('ordnen').onclick = () => { ordnen = !ordnen; sicher = ''; anzeigen(); };
 $('pauseknopf').onclick = () => pausieren(true); $('weiter').onclick = () => pausieren(false); $('aufhoeren').onclick = () => { S.pause = false; $('pause').hidden = true; if (S.hoehe > 0) { S.plan = []; S.art = S.fall = null; S.bild = 'ruhe'; ende(); } else startbild(); };
@@ -506,7 +506,7 @@ addEventListener('keydown', e => {
   if (e.target.closest && e.target.closest('input,button,a')) { if (!(S.bild === 'spiel' && !S.pause && e.target.closest('button'))) return; }
   if ([' ', 'Enter', 'ArrowDown'].includes(e.key)) { e.preventDefault(); if (!e.repeat) loslassen(); }
 });
-document.addEventListener('visibilitychange', () => { if (document.hidden) pausieren(true); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { pausieren(true); Stimme.still(); } });
 new ResizeObserver(messen).observe($('spiel')); const blattwaechter = new ResizeObserver(einstellen); for (const id of ['start', 'ende', 'schild']) blattwaechter.observe($(id));
 
 /* =============== Start =============== */

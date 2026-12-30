@@ -29,9 +29,9 @@ const Ton = (() => {
     o.connect(b); b.connect(v); v.connect(aus); o.start(t, Math.random()); o.stop(t + ende(g) + .03);
   }
   /* Miau: Sägezahn durch zwei wandernde Formanten (i, a, u) */
-  function miau(art, laune = 'froh', wann = 0, laut = 1) {
+  function miau(art, laune = 'froh', wann = 0, laut = 1, hoch = 1) {
     if (!wach()) return; const [grund, lang] = STIMME[art], t = ac.currentTime + wann, r = .94 + Math.random() * .12;
-    const d = lang * (laune === 'fall' ? 1.9 : laune === 'kurz' ? .5 : 1), h = grund * r;
+    const d = lang * (laune === 'fall' ? 1.9 : laune === 'kurz' ? .5 : 1), h = grund * r * (.6 + .4 * hoch);
     const hoehe = laune === 'fall' ? [[0, 1.05], [.12, 1.45], [.6, .95], [1, .5]] : laune === 'kurz' ? [[0, .72], [.6, 1.12], [1, 1.3]] : [[0, .82], [.3, 1.24], [.65, 1.05], [1, .74]];
     const q = ac.createOscillator(), q2 = ac.createOscillator(), v = ac.createGain(), zittern = ac.createOscillator(), tiefe = ac.createGain();
     q.type = 'sawtooth'; q2.type = 'triangle';
@@ -58,7 +58,7 @@ const Ton = (() => {
   const LEITER = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.51, 1567.98];
   const glocke = (f, wann = 0, laut = .22) => { klang('sine', [[0, f]], [[0, 0], [.008, laut], [.5, 0]], wann); klang('triangle', [[0, f * 2]], [[0, 0], [.006, laut * .4], [.22, 0]], wann); };
   return {
-    get an() { return an; }, set an(x) { an = x; if (ac) (x ? ac.resume() : ac.suspend()).catch(() => {}); },
+    get an() { return an; }, set an(x) { an = x; if (!x && typeof Stimme !== 'undefined') Stimme.still(); if (ac) (x ? ac.resume() : ac.suspend()).catch(() => {}); },
     wach, miau, schnurren,
     los() { luft('bandpass', [[0, 1500], [.28, 420]], [[0, 0], [.03, .42], [.28, 0]], 1.4); klang('square', [[0, 260], [.04, 180]], [[0, .06], [.05, 0]]); },
     plumps(kraft = 1) { klang('sine', [[0, 165], [.13, 52]], [[0, 0], [.005, .55 * kraft], [.17, 0]]); luft('lowpass', [[0, 900], [.09, 200]], [[0, .3 * kraft], [.1, 0]]); },
@@ -88,9 +88,7 @@ const Ton = (() => {
     glanz() { [1046.5, 1318.5, 1568, 2093, 2637].forEach((f, i) => glocke(f, i * .07, .12)); },
     saxophon() { [[293.66, 0, .5], [349.23, .52, .22], [392, .76, .5], [349.23, 1.28, .2], [440, 1.5, .62], [523.25, 2.14, .2], [440, 2.36, .22], [587.33, 2.6, .75]].forEach(([f, w, d]) => { const l = .05 + (w / 2.6) ** 1.6 * .5; blech(f, d, w, l, 5.8, .014); blech(f * 1.004, d, w, l * .6, 5.2, .018); luft('bandpass', [[0, f * 3], [d, f * 3]], [[0, 0], [.03, l * .35], [d, 0]], 3, w); }); },
     orgel() { [[220, 261.63, 329.63, 110], [174.61, 220, 261.63, 87.31], [196, 246.94, 293.66, 98], [220, 261.63, 329.63, 110]].forEach((a, i) => { for (const f of a) for (const [k, l] of [[1, .075], [2, .05], [4, .018]]) klang('sine', [[0, f * k]], [[0, 0], [.05, l], [i > 2 ? 1.1 : .92, l * .9], [i > 2 ? 1.5 : 1.02, 0]], i * .92); }); },
-    wirfreuen() { [0, .2, .4].forEach(w => miau('kaya', 'kurz', w, .8)); },
-    schauen() { [0, .19, .38, .57].forEach(w => miau('maja', 'kurz', w, .8)); miau('maja', 'froh', .78, .9); },
-    waswird() { miau('maja', 'kurz', 0, .9); miau('maja', 'froh', .22, 1); },
+    silbe(art, wann, hoehe = 1, letzte = false) { miau(art === 'avi' || art === 'maja' ? art : 'kaya', letzte ? 'froh' : 'kurz', wann, .75, hoehe); },
     absturz() { klang('sawtooth', [[0, 196], [1.4, 41]], [[0, 0], [.05, .2], [1.1, .16], [1.6, 0]]); klang('sine', [[0, 98], [1.4, 32]], [[0, 0], [.05, .7], [1.6, 0]]); luft('lowpass', [[0, 1200], [1.2, 120]], [[0, .4], [1.4, 0]]); },
     flitz() { luft('bandpass', [[0, 500], [.3, 3600]], [[0, 0], [.08, .7], [.32, 0]], 1.6); klang('sine', [[0, 420], [.28, 1900]], [[0, 0], [.03, .16], [.28, 0]]); },
     schrei() { miau('kaya', 'fall', 0, 1.5); miau('avi', 'fall', .05, .8); },
