@@ -14,7 +14,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;800;900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;800;900&family=Anton&display=swap">
 <style>
 :root{--tinte:#0d2b33;--papier:#fffdf8;--gelb:#ffcf2b;--rot:#e8412f;--meer:#1f9296;--matt:#4b646b;--linie:#dfe6e2;
   --gross:"Lilita One","Arial Black",Impact,sans-serif}
@@ -67,6 +67,7 @@ button{cursor:pointer;touch-action:manipulation}
 [data-bild=start] #kopf,[data-bild=ende] #kopf{transform:translateY(-110%)}
 [data-bild=start] #ecke,[data-bild=ende] #ecke{display:none}
 [data-bild=start] #tipp,[data-bild=ende] #tipp{display:none}
+.meme :is(#ecke,#tipp,#noch){visibility:hidden}
 </style>
 <header id="kopf">
   <div id="hoehe"><b>0,00 m</b><span>0 Katzen</span></div>
@@ -194,11 +195,12 @@ button{cursor:pointer;touch-action:manipulation}
 <div id="pause" hidden><h2>Pause</h2><button class="knopf" id="weiter" type="button">Weiter</button><button class="knopf hell" id="tonpause" type="button">Ton aus</button><button class="knopf hell" id="aufhoeren" type="button">Runde beenden</button></div>
 </main>
 
-<script src="katzen/masse.js?v=2"></script>
-<script src="katzen/kostueme.js?v=2"></script>
-<script src="kulisse.js?v=2"></script>
-<script src="ton.js?v=2"></script>
-<script src="bestenliste.js?v=2"></script>
-<script src="spiel.js?v=2"></script>
+<script src="katzen/masse.js?v=3"></script>
+<script src="katzen/kostueme.js?v=3"></script>
+<script src="kulisse.js?v=3"></script>
+<script src="ton.js?v=3"></script>
+<script src="bestenliste.js?v=3"></script>
+<script src="memes.js?v=3"></script>
+<script src="spiel.js?v=3"></script>
 </body>
 </html>

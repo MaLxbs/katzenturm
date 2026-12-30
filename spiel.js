@@ -132,8 +132,10 @@ function startbild() {
 function losgehts() {
   const hof = S.bild === 'start' ? S.hof : null; neuerStand();
   if (hof) { S.abflug = { t: 0, art: hof.art }; for (const q of hof.seite) S.weg.push({ art: q.art, flip: q.flip, x: q.x, y: q.y, vx: (Math.sign(q.x) || 1) * 110, vy: 190, dreh: 0, w: (Math.sign(q.x) || 1) * 1.6, t: 0, sprung: true }); Ton.miau(hof.art || 'maja', hof.art ? 'froh' : 'kurz'); }
+  Meme.runde(); if (new Date().getDay() === 3 && Liste.merk.mittwoch !== new Date().toDateString()) { Liste.merk.mittwoch = new Date().toDateString(); spaeter(6.5, () => Meme.bald('mittwoch')); }
   S.ziele = Liste.zeilen().map(z => z.id); F.kam = 0; S.pause = false; $('pause').hidden = true; $('noch').hidden = true; bild('spiel'); kopf();
-  spaeter(hof ? .45 : .15, naechste); sagen(`${MAUS ? 'Klicke' : 'Tippe'}, wenn die Katze über dem Kissen hängt.`, 6);
+  if (hof) spaeter(.62, () => Meme.zeig('waswird'));      // Auftakt nur beim Einstieg, nicht bei jedem „Nochmal“
+  spaeter(hof ? .7 : .15, naechste); sagen(`${MAUS ? 'Klicke' : 'Tippe'}, wenn die Katze über dem Kissen hängt.`, 6);
 }
 function naechste() {
   if (S.bild !== 'spiel') return; S.art = ziehen(); S.flip = Math.random() < .5; S.seil = 0; S.kost = verkleiden(S.art);
@@ -142,7 +144,7 @@ function naechste() {
 }
 function loslassen() {
   Ton.wach();
-  if (S.pause) return; if (S.bild === 'kippt' || S.bild === 'schwenk') { S.eile = true; return; }
+  if (S.pause) return; if (Meme.voll) { Meme.tippen(); return; } if (S.bild === 'kippt' || S.bild === 'schwenk') { S.eile = true; return; }
   if (S.bild !== 'spiel' || !S.art || S.fall || S.seil < .72) return;
   S.fall = { art: S.art, kost: S.kost, x: kranX(), y: oben() + FALLHOEHE, vy: 0, dreh: kranNeigung(), flip: S.flip }; S.art = null; S.kost = ''; S.seilHoch = S.zeit; Ton.los(); if (S.turm.length) S.tippBis = 0;
 }
@@ -177,6 +179,7 @@ function landen() {
   const rang = titel(S.hoehe); S.hoehe += ART[a.art].h * q.f; S.anzahl++; kopf(); ueberholt();
   if (titel(S.hoehe) !== rang && !S.rekord) sagen(`Neuer Rang: ${titel(S.hoehe)}`, 2.6);
   if (S.lage.r > .62) { Ton.knarz(); if (!S.gesagt.schief) { S.gesagt.schief = 1; sagen(`Der Turm wird schief. Setz die nächste Katze weiter nach ${S.lage.c > 0 ? 'links' : 'rechts'}, da wo die Blase ist.`, 5); } }
+  if (S.hoehe >= 670 && S.hoehe < 680) Meme.bald('sechssieben'); if (S.kombi === 5) Meme.bald('einfach'); else if (a.art === 'maja' && !a.kost && !S.gesagt.statik && Math.random() < .6) { S.gesagt.statik = 1; Meme.bald('haltstop'); } else if (S.hoehe > 380 && !S.gesagt.pov && Math.random() < .5) { S.gesagt.pov = 1; Meme.bald('gesamt'); }
   if (S.hoehe > 830 && !S.vogelAb) { S.vogelAb = S.zeit; }
   spaeter(.12, naechste);
 }
@@ -215,7 +218,7 @@ function stoerSchritt(dt) {
   const T = S.zeit, m = S.ruhig ? 0 : 1; let o = S.stoer;
   if (!o && S.bild === 'spiel' && S.hoehe > 500 && !S.finale) {
     if (!S.stoerAb) S.stoerAb = T + zufall(2, 6);
-    if (T > S.stoerAb && T - S.verlust > 4 && S.tippBis < T && !S.worte.some(w => w.lang > 1.2)) { const l = Object.keys(STOER).filter(a => a !== S.stoerAlt), art = S.stoerTest || l[Math.floor(Math.random() * l.length)]; o = S.stoer = { art, t: 0, s: Math.random() < .5 ? 1 : -1 }; S.stoerAlt = art; wort(STOER[art], 0, S.hoehe - 46, 29, ROT, 1.7); if (art === 'gurke') Ton.alarm(); else if (art === 'robo') Ton.robo(); }
+    if (T > S.stoerAb && T - S.verlust > 4 && !Meme.karte && S.tippBis < T && !S.worte.some(w => w.lang > 1.2)) { const l = Object.keys(STOER).filter(a => a !== S.stoerAlt), art = S.stoerTest || l[Math.floor(Math.random() * l.length)]; o = S.stoer = { art, t: 0, s: Math.random() < .5 ? 1 : -1 }; S.stoerAlt = art; wort(STOER[art], 0, S.hoehe - 46, 29, ROT, 1.7); if (art === 'gurke') { Ton.alarm(); if (Math.random() < .6) spaeter(1.6, () => Meme.bald('raus')); } else if (art === 'robo') Ton.robo(); }
   }
   S.windZiel = 0; let tempo = 1;
   if (o) {
@@ -238,7 +241,9 @@ function daneben(a, d) {
   const s = Math.sign(d) || 1, streift = Math.abs(d) < 34; S.kombi = 0; S.leben--; S.verlust = S.zeit; kopf(); Ton.rutsch(); Ton.miau(a.art, 'fall', .06, .9); spaeter(.24, () => Ton.schirm());
   S.weg.push({ art: a.art, kost: a.kost, flip: a.flip, x: a.x, y: a.y, vx: streift ? s * 70 : s * 12, vy: streift ? 105 : -a.vy * .45, dreh: a.dreh, w: streift ? s * 3.4 : s * 1.2, t: 0 });
   wort(S.leben ? ['Daneben!', 'Abgerutscht!', 'Hoppla!'][Math.floor(Math.random() * 3)] : 'Letztes Leben weg!', a.x * .6, a.y + 34, 25, TINTE); try { navigator.vibrate && navigator.vibrate(60); } catch { /* egal */ }
-  if (S.leben > 0) spaeter(.5, naechste); else spaeter(.9, () => { S.schwenk = { t: 0, von: F.kam, dauer: Math.min(2.200, .8 + F.kam / 1300) }; S.bild = 'schwenk'; });
+  if (S.leben > 0) spaeter(.5, naechste);
+  if (S.leben > 0 && Math.random() < .85) spaeter(.32, () => { const n = Meme.wahl(S.leben === 1 ? ['saxophon', 'panik', 'losmit'] : ['erlauben', 'bruder', 'ruediger', 'kante']); $('tipp').classList.add('aus'); S.tippBis = 0; Meme.zeig(n, { art: a.art, name: S.name, hoch: meter(S.hoehe) }); });
+  if (S.leben <= 0) spaeter(.9, () => { S.schwenk = { t: 0, von: F.kam, dauer: Math.min(2.200, .8 + F.kam / 1300) }; S.bild = 'schwenk'; });
 }
 /* Der Teil über der schwachen Stelle kippt weg. Katzen landen auf den Pfoten. */
 function kippen() {
@@ -246,7 +251,14 @@ function kippen() {
   const j = l.j, py = j < 0 ? 0 : ys[j + 1], px = (j < 0 ? 0 : pos[j]) + s * l.halt * .8, weg = S.turm.splice(j + 1);
   S.kipp = { t: 0, dauer: .6, s, px, py, max: Math.min(.5, 62 / (y - py + 30)), stuecke: weg.map((q, i) => ({ q, x0: pos[j + 1 + i], y0: ys[j + 1 + i], x: 0, y: 0, dreh: 0, frei: false, da: false })) };
   S.bild = 'kippt'; S.lage = lage(S.turm); S.wackel = 0; S.art = null; S.kombi = 0; Ton.knarz(); wort('Der Turm kippt!', 0, y + 22, 31, ROT, 1.600);
+  if (Math.random() < .85) spaeter(.4, () => { const oberste = S.kipp && S.kipp.stuecke[S.kipp.stuecke.length - 1]; Meme.zeig(Meme.wahl(['kranplatz', 'komisch', 'dasbinich', 'verkatzt']), { punkt: () => oberste && { x: X(oberste.x), y: Y(oberste.y) - 22 * F.k, r: 34 * F.k * oberste.q.fd } }); });
   weg.slice(-4).forEach((q, i) => Ton.miau(q.art, 'fall', .15 + i * .16, .65)); try { navigator.vibrate && navigator.vibrate([40, 40, 90]); } catch { /* egal */ }
+}
+/* Zum Schluss passt je nach Ausgang noch ein Meme, aber nicht zwei direkt hintereinander */
+function schluss() {
+  const cm = Math.round(S.hoehe), k = spitze(), fehlt = k ? k.cm - cm + 1 : 0; let n = '', d = {};
+  if (S.rekord || (cm > 0 && !k)) { n = 'koenig'; d = { wer: KOENIG[wappen({ id: Liste.schluessel(S.name) })] }; } else if (k && fehlt <= 60 && cm > 150) { n = 'ragebait'; d = { cm: fehlt }; } else if (cm < 300) n = Meme.wahl(['pinguin', 'erwartung', 'jelegen']); else if (Math.random() < .7) n = Meme.wahl(k && k.id !== Liste.schluessel(S.name) ? ['tuersteher', 'fertig', 'jelegen', 'fehler'] : ['fertig', 'jelegen', 'fehler']);
+  if (!n || (Meme.ruheSeit < 5 && n !== 'koenig' && n !== 'ragebait') || !Meme.zeig(n, d, ende)) ende();
 }
 function kippSchritt(dt) {
   const K = S.kipp; K.t += dt; let hoch = 0, alle = true;
@@ -258,7 +270,7 @@ function kippSchritt(dt) {
     feder(p.q, dt); hoch = Math.max(hoch, p.y);
   });
   F.kam += (Math.max(0, hoch) - F.kam) * (1 - Math.exp(-14 * dt));
-  if (alle && F.kam < 3) { S.boden = K.stuecke; S.kipp = null; spaeter(.5, ende); S.bild = 'ruhe'; }
+  if (alle && F.kam < 3) { S.boden = K.stuecke; S.kipp = null; spaeter(.5, schluss); S.bild = 'ruhe'; }
 }
 
 const feder = (q, dt) => { q.v += (-210 * q.s - 15 * q.v) * dt; q.s = Math.max(-.34, Math.min(.2, q.s + q.v * dt)); };
@@ -286,7 +298,7 @@ function schritt(dt) {
   S.ruck *= Math.exp(-13 * dt);
   if (S.bild === 'spiel') F.kam += (oben() - F.kam) * (1 - Math.exp(-7.500 * dt));
   else if (S.bild === 'kippt') kippSchritt(dt);
-  else if (S.bild === 'schwenk') { const w = S.schwenk; w.t += dt; const t = Math.min(1, w.t / w.dauer); F.kam = w.von * (1 - (t < .5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2)); if (t >= 1) { S.schwenk = null; S.bild = 'ruhe'; ende(); } }
+  else if (S.bild === 'schwenk') { const w = S.schwenk; w.t += dt; const t = Math.min(1, w.t / w.dauer); F.kam = w.von * (1 - (t < .5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2)); if (t >= 1) { S.schwenk = null; S.bild = 'ruhe'; schluss(); } }
   else F.kam += -F.kam * (1 - Math.exp(-8 * dt));
 }
 
@@ -398,9 +410,10 @@ function waage() {
 let vorher = 0, rest = 0;
 function laufen(t) {
   requestAnimationFrame(laufen); const dt = Math.min(.06, Math.max(0, (t - vorher) / 1000)); vorher = t; if (!V.W || !Z) return;
-  if (!S.pause) { rest += dt * (S.eile ? 3 : 1); while (rest >= 1 / 120) { schritt(1 / 120); rest -= 1 / 120; } }
+  if (!S.pause) { Meme.schritt(dt, S.bild === 'spiel' && !S.finale && S.tippBis < S.zeit); rest += dt * (Meme.voll ? Meme.tempo : S.eile ? 3 : 1); while (rest >= 1 / 120) { schritt(1 / 120); rest -= 1 / 120; } }
   const e = 1 - Math.exp(-7 * dt); for (const a of ['k', 'fy', 'cx']) F[a] += (Z[a] - F[a]) * e;
-  if (S.tippBis < S.zeit) $('tipp').classList.add('aus'); malen();
+  if (S.tippBis < S.zeit) $('tipp').classList.add('aus'); malen(); if (Meme.voll !== $('spiel').classList.contains('meme')) $('spiel').classList.toggle('meme', Meme.voll);
+  if (S.bild !== 'start' && S.bild !== 'ende') { c.setTransform(V.dpr, 0, 0, V.dpr, 0, 0); Meme.malen(c, V); }
 }
 
 /* =============== Oberfläche =============== */
@@ -467,7 +480,7 @@ function anmelden(e) {
   if (!n) { $('namehinweis').textContent = 'Erst dein Name, dann die Katzen: So steht er später beim Rekord.'; $('namehinweis').dataset.fehlt = 1; $('name').focus(); return; }
   S.name = Liste.merk.name = n; Liste.merk.namen = [n, ...Liste.merk.namen.filter(x => Liste.schluessel(x) !== Liste.schluessel(n))].slice(0, 5); Liste.sichern(); $('name').blur(); losgehts();
 }
-function pausieren(an) { if (an && S.bild !== 'spiel') return; S.pause = an; $('pause').hidden = !an; if (an) $('weiter').focus({ preventScroll: true }); }
+function pausieren(an) { if (an && S.bild !== 'spiel') return; if (an) Meme.tippen(); S.pause = an; $('pause').hidden = !an; if (an) $('weiter').focus({ preventScroll: true }); }
 const listeZeigen = an => { $('liste').hidden = !an; if (an) { ordnen = false; sicher = ''; anzeigen(); $('listezu').focus({ preventScroll: true }); } };
 
 $('anmelden').addEventListener('submit', anmelden); $('name').addEventListener('input', anzeigen);
@@ -501,10 +514,10 @@ function los() {
   S.name = ''; tonStellen(); startbild();
   Liste.start(anzeigen);
   laden().then(() => {
-    figR = 0; messen(); ladenKost();
+    figR = 0; messen(); ladenKost(); Meme.laden();
   });
   messen(); requestAnimationFrame(laufen);
-  if (document.fonts && document.fonts.load) Promise.all([document.fonts.load('400 20px "Lilita One"'), document.fonts.load('800 14px Nunito')]).then(messen, () => {});
+  if (document.fonts && document.fonts.load) Promise.all([document.fonts.load('400 20px "Lilita One"'), document.fonts.load('800 14px Nunito'), document.fonts.load('400 40px Anton')]).then(messen, () => {});
   if (MAUS) { $('regel').textContent = $('regel').textContent.replace('Tippe, und die Katze am Kran fällt.', 'Ein Klick oder die Leertaste lässt die Katze am Kran fallen.'); if (!$('name').value) $('name').focus(); }
 }
 los();
