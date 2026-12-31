@@ -1,12 +1,13 @@
 'use strict';
 /* Gemeinsame Bestenliste in einer Firebase Realtime Database, ohne Anmeldung.
-   rekorde/<schluessel> = {name, cm, katzen, am}, sprueche/<schluessel> = {text, cm}, angriffe/<schluessel>-<cm> = Anzahl. Die Regeln in firebase-regeln.json lassen nur höhere Türme durch.
+   rekorde/<schluessel> = {name, cm, katzen, am}, sprueche/<schluessel> = {text, cm}, angriffe/<schluessel>-<cm> = Anzahl,
+   spieler/<schluessel> = Katzensticks und Kleidung (laden.js). Die Regeln in firebase-regeln.json lassen nur höhere Türme durch.
    Ohne Verbindung zählt vorübergehend nur dieses Gerät, das Ergebnis wird später nachgetragen. */
 const Liste = (() => {
   const MERK = 'katzenturm.v1';
   const DATENBANK = 'https://katzenturm-f30cd-default-rtdb.europe-west1.firebasedatabase.app';   // Adresse der Datenbank, nicht geheim
   const API = DATENBANK.replace(/\/+$/, '');
-  let sprueche = {}, angriffe = {};
+  let sprueche = {}, angriffe = {}, spieler = {};
   let zustand = 'laedt', fern = [], melde = () => {};
 
   const sauber = (x, n = 16) => [...String(x ?? '')
@@ -35,9 +36,10 @@ const Liste = (() => {
 
   const hol = async pfad => { const r = await fetch(`${API}/${pfad}.json`, { cache: 'no-store' }); if (!r.ok) throw new Error(r.status); return await r.json() || {}; };
   const setz = (pfad, wert) => fetch(`${API}/${pfad}.json`, { method: 'PUT', body: JSON.stringify(wert) });
+  const flick = (pfad, wert) => fetch(`${API}/${pfad}.json`, { method: 'PATCH', body: JSON.stringify(wert) });
   async function lesen() {
-    const [r, s, a] = await Promise.all([hol('rekorde'), hol('sprueche').catch(() => sprueche), hol('angriffe').catch(() => angriffe)]);
-    sprueche = s; angriffe = a; uebernehmen(Object.values(r));
+    const [r, s, a, p] = await Promise.all([hol('rekorde'), hol('sprueche').catch(() => sprueche), hol('angriffe').catch(() => angriffe), hol('spieler').catch(() => spieler)]);
+    sprueche = s; angriffe = a; spieler = p; uebernehmen(Object.values(r));
   }
   async function schreiben(e) {
     if (!DATENBANK) return 'lokal';
@@ -91,7 +93,7 @@ const Liste = (() => {
   async function spruch(name, cm, text) { const t = sauber(text, 60); if (!t) return false; try { const r = await setz('sprueche/' + schluessel(name), { text: t, cm }); if (r.ok) await lesen(); return r.ok; } catch { return false; } }
 
   return {
-    koenig, angriff, spruch, start, zeilen, speichern, sauber, schluessel, sichern, merk,
+    fern: { hol, flick }, get spieler() { return spieler; }, koenig, angriff, spruch, start, zeilen, speichern, sauber, schluessel, sichern, merk,
     bestwert: name => { const id = schluessel(name), f = fern.find(z => z.id === id), l = merk.beste[id]; return zustand === 'live' ? (f ? f.cm : 0) : Math.max(f ? f.cm : 0, l ? l.cm : 0); },
     get zustand() { return zustand; }, darf: true, darfOrdnen: false,
   };

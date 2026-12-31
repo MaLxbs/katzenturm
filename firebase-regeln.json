@@ -22,6 +22,21 @@
         "$sonst": { ".validate": false }
       }
     },
+    "spieler": {
+      ".read": true,
+      "$id": {
+        ".write": "newData.exists() && (!data.exists() || newData.child('e').val() >= data.child('e').val())",
+        ".validate": "$id.length <= 40 && newData.hasChildren(['e', 'a', 'am'])",
+        "e": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000" },
+        "a": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= newData.parent().child('e').val()" },
+        "t": { "$teil": { ".validate": "newData.isBoolean() && $teil.length <= 4" } },
+        "o": { ".validate": "newData.isString() && newData.val().length <= 300" },
+        "j": { "$joker": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 99 && $joker.length <= 6" } },
+        "z": { "$joker": { ".validate": "newData.isBoolean() && $joker.length <= 6" } },
+        "am": { ".validate": "newData.val() === now" },
+        "$sonst": { ".validate": false }
+      }
+    },
     "angriffe": {
       ".read": true,
       "$id": {

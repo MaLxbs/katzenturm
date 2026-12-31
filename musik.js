@@ -1,32 +1,32 @@
 'use strict';
-/* Selbst gemachte Musik: Je höher der Turm, desto mehr Instrumente. Im Katzenminze-Rausch dreht sie durch. */
+/* Das Katzenturm-Lied, selbst komponiert, gespielt und von den drei Katzen gesungen (musik/*.mp3).
+   Drei Spuren laufen gleichauf: Grundspur, volle Besetzung, Gesang. Mit dem Turm wächst das Orchester.
+   Die Dateien sind über die Naht hinaus periodisch, darum springt die Schleife unhörbar. */
 const Musik = (() => {
-  let ac = null, aus = null, uhr = 0, pos = 0, takt = null, stufe = 0, rausch = false, still = true, tempo = 104, schlag = 0;
-  const M = n => 440 * 2 ** ((n - 69) / 12), GRUND = [45, 41, 48, 43], AKKORD = [[57, 60, 64], [57, 60, 65], [55, 60, 64], [55, 59, 62]];
-  const LEAD = [76, 0, 0, 74, 0, 72, 0, 0, 74, 0, 76, 0, 72, 0, 69, 0, 72, 0, 0, 72, 0, 74, 0, 0, 77, 0, 76, 0, 74, 0, 72, 0, 79, 0, 0, 76, 0, 76, 0, 0, 74, 0, 72, 0, 74, 0, 76, 0, 74, 0, 0, 71, 0, 74, 0, 0, 79, 0, 0, 78, 0, 79, 81, 0];
-  function ton(form, f, t, d, laut, lp, f2) { const o = ac.createOscillator(), g = ac.createGain(); o.type = form; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d * .7); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(laut, t + .008); g.gain.exponentialRampToValueAtTime(.0008, t + d); if (lp) { const b = ac.createBiquadFilter(); b.type = 'lowpass'; b.frequency.setValueAtTime(lp * 2.4, t); b.frequency.exponentialRampToValueAtTime(lp, t + d * .6); b.Q.value = 5; o.connect(b); b.connect(g); } else o.connect(g); g.connect(aus); o.start(t); o.stop(t + d + .02); }
-  function luft(t, d, laut, typ, f) { const s = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = Ton.rauschen; b.type = typ; b.frequency.value = f; g.gain.setValueAtTime(laut, t); g.gain.exponentialRampToValueAtTime(.0008, t + d); s.connect(b); b.connect(g); g.connect(aus); s.start(t, Math.random() * .8); s.stop(t + d + .02); }
-  /* singende Katze: Sägezahn, dessen Mund sich öffnet und schließt */
-  function miau(f, t, d, laut) { const o = ac.createOscillator(), b = ac.createBiquadFilter(), b2 = ac.createBiquadFilter(), g = ac.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f * .86, t); o.frequency.linearRampToValueAtTime(f, t + .06); o.frequency.setValueAtTime(f, t + d * .6); o.frequency.linearRampToValueAtTime(f * .93, t + d); for (const [x, a, m, e] of [[b, 520, 1450, 640], [b2, 2600, 2100, 1300]]) { x.type = 'bandpass'; x.Q.value = 5; x.frequency.setValueAtTime(a, t); x.frequency.linearRampToValueAtTime(m, t + d * .4); x.frequency.linearRampToValueAtTime(e, t + d); o.connect(x); x.connect(g); } g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(laut, t + .03); g.gain.setValueAtTime(laut, t + d * .6); g.gain.linearRampToValueAtTime(0, t + d); g.connect(aus); o.start(t); o.stop(t + d + .02); }
-  function spiele(p, t, s) {
-    const i = p % 16, b = Math.floor(p / 16) % 4, g = GRUND[b], z = stufe + (rausch ? 3 : 0);
-    if (i % 4 === 0 && (z > 0 || i === 0)) { ton('sine', 130, t, .22, z > 0 ? .85 : .4, 0, 42); schlag = t; }
-    if (z > 1 && (i === 4 || i === 12)) { luft(t, .13, .3, 'bandpass', 1700); luft(t + .012, .1, .22, 'bandpass', 2300); }
-    if (i % 4 === 2 || (z > 1 && i % 2 === 0) || rausch) luft(t, i % 4 === 2 ? .07 : .03, i % 4 === 2 ? .13 : .06, 'highpass', 8200);
-    const bass = z > 0 ? [1, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 1, 0, 1, 0, 0] : [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0]; if (bass[i]) ton('sawtooth', M(g + (i === 11 ? 12 : i === 13 ? 10 : 0) - 0), t, s * 2.2, .26, 300 + z * 110);
-    if ([2, 5, 10, 13].includes(i)) for (const n of AKKORD[b]) ton('triangle', M(n + (z > 2 ? 12 : 0)), t, s * 1.6, .075);
-    if (z > 1 && i % 2 === 1) ton('square', M(AKKORD[b][(p >> 1) % 3] + 24), t, s * .9, .022);
-    if (z > 2 || (z > 0 && Math.floor(p / 64) % 2 === 1)) { const n = LEAD[p % 64]; if (n) miau(M(n - (rausch ? 0 : 12)), t, s * 2.3, .3); }
-    if (rausch) ton('square', M(AKKORD[b][p % 3] + 12 + 12 * (p % 2)), t, s * .8, .035);
+  const TAKT = 120, SCHLEIFE = 64, VOR = .3, SPUR = { basis: null, voll: null, gesang: null }, roh = {}, G = {}, Q = {};
+  let ac = null, aus = null, sieb = null, still = true, laedt = false, bereit = false, start = 0, rate = 1, lage = 0, stufe = 0, rausch = false, finale = false, zeitlupe = false, leise = false, uhr = 0, schlag = 0;
+  const laden = () => { for (const n in SPUR) if (!roh[n]) roh[n] = fetch(`musik/${n}.mp3`).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).catch(() => { roh[n] = null; return null; }); };
+  async function dekodieren() {
+    if (laedt || bereit) return; laedt = true; laden(); const l = await Promise.all(Object.keys(SPUR).map(n => roh[n] && roh[n].then(b => b && new Promise(ok => { try { const p = ac.decodeAudioData(b.slice(0), ok, () => ok(null)); if (p && p.catch) p.catch(() => ok(null)); } catch { ok(null); } }))));
+    Object.keys(SPUR).forEach((n, i) => { SPUR[n] = l[i]; }); laedt = false; bereit = !!SPUR.basis; if (bereit && !still) spielen(0);
   }
+  function spielen(ab) { stoppen(); start = ac.currentTime + .05; lage = ab; rate = 1; uhr = ac.currentTime; for (const n in SPUR) if (SPUR[n]) { const q = Q[n] = ac.createBufferSource(); q.buffer = SPUR[n]; q.loop = true; q.loopStart = VOR / 2; q.loopEnd = VOR / 2 + SCHLEIFE; q.connect(G[n]); q.start(start, VOR + ab); } }
+  const stoppen = () => { for (const n in Q) { try { Q[n].stop(); } catch { /* lief nicht */ } delete Q[n]; } };
+  const setz = (p, z, t = .12) => p.setTargetAtTime(z, ac.currentTime, t);
   function lauf() {
-    if (!ac || ac.state !== 'running') return; const ziel = still ? 0 : Stimme.spricht || Meme.voll ? .1 : rausch ? .4 : .3; aus.gain.setTargetAtTime(ziel, ac.currentTime, still ? .15 : .06); const t = ac.currentTime; if (uhr < t) uhr = t + .05;
-    while (uhr < t + .16) { const s = 60 / (tempo + (rausch ? 26 : 0)) / 4; if (!still) spiele(pos, uhr + (pos % 2 ? s * .16 : 0), s); pos++; uhr += s; }
+    if (!ac || ac.state !== 'running') return; const redet = Stimme.spricht || Meme.voll, laut = still ? 0 : leise ? .16 : redet ? .13 : rausch ? .62 : .46; setz(aus.gain, laut, still ? .18 : redet ? .06 : .2); if (!bereit || still || !Q.basis) { if (still && Q.basis && aus.gain.value < .004) stoppen(); return; }
+    setz(G.basis.gain, 1); setz(G.voll.gain, rausch ? 1.15 : [0, .45, .8, 1][stufe], .5); setz(G.gesang.gain, 1.05); setz(sieb.frequency, finale ? 420 : 18000, finale ? .5 : .04);
+    const r = zeitlupe ? .42 : rausch ? 1.12 : 1 + Math.min(.09, stufe * .03), t = ac.currentTime; lage = (lage + (t - uhr) * rate) % SCHLEIFE; uhr = t; if (Math.abs(r - rate) > .002) { rate += (r - rate) * (zeitlupe ? .5 : .22); for (const n in Q) Q[n].playbackRate.setValueAtTime(rate, t); }
   }
   return {
-    an(z = 0) { if (!Ton.wach()) return; if (!ac) { ac = Ton.ac; aus = ac.createGain(); aus.gain.value = 0; aus.connect(Ton.ziel); takt = setInterval(lauf, 45); } if (still) { pos = 0; uhr = 0; } still = false; stufe = z; },
-    aus() { still = true; rausch = false; }, setze(z, n, r) { stufe = z; tempo = 104 + Math.min(34, n * .9); rausch = r; },
+    laden,
+    an(z = 0, ab) { if (!Ton.wach()) return; if (!ac) { ac = Ton.ac; aus = ac.createGain(); aus.gain.value = 0; sieb = ac.createBiquadFilter(); sieb.type = 'lowpass'; sieb.frequency.value = 18000; sieb.connect(aus); aus.connect(Ton.ziel); for (const n in SPUR) { G[n] = ac.createGain(); G[n].gain.value = n === 'voll' ? 0 : 1; G[n].connect(sieb); } setInterval(lauf, 60); } leise = false; const neu = still; still = false; stufe = z; rausch = finale = zeitlupe = false; if (!bereit) dekodieren(); else if (neu || !Q.basis || ab !== undefined) spielen(ab || 0); },
+    /* Shop und Startseite: dasselbe Lied, nur leise */
+    leise(an) { leise = an; }, aus() { still = true; rausch = finale = false; },
+    setze(z, r, f, l) { stufe = z; rausch = r; finale = f; zeitlupe = l; },
+    /* gleich beim Refrain einsteigen, zum Beispiel beim neuen Rekord */
+    refrain() { if (bereit && !still && Q.basis) spielen(32); },
     /* 1 auf dem Schlag, fällt bis zum nächsten auf 0: zum Mitwippen */
-    get puls() { return still || !ac ? 0 : Math.max(0, 1 - (ac.currentTime - schlag) * 4.5); }, get laeuft() { return !still; },
+    get puls() { if (still || !bereit || !ac || !Q.basis) return 0; const p = ((lage + (ac.currentTime - uhr) * rate) * TAKT / 60) % 1; return Math.max(0, 1 - p * 2.2); }, get laeuft() { return !still; },
   };
 })();
