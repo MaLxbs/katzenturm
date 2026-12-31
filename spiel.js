@@ -658,7 +658,7 @@ $('zumladen2').onclick = () => zumLaden(S.name, () => { $('ausbeute2').textConte
 $('ordnen').onclick = () => { ordnen = !ordnen; sicher = ''; anzeigen(); };
 $('pauseknopf').onclick = () => pausieren(true); $('weiter').onclick = () => pausieren(false); $('aufhoeren').onclick = () => { S.pause = false; $('pause').hidden = true; if (S.hoehe > 0) { S.plan = []; S.art = S.fall = null; S.bild = 'ruhe'; ende(); } else startbild(); };
 const tonStellen = () => { const an = Liste.merk.laut; Ton.an = an; $('tonknopf').setAttribute('aria-pressed', an); $('tonknopf').setAttribute('aria-label', an ? 'Ton ausschalten' : 'Ton einschalten'); $('tonpause').textContent = an ? 'Ton ausschalten' : 'Ton einschalten'; };
-$('tonknopf').onclick = $('tonpause').onclick = () => { Liste.merk.laut = !Liste.merk.laut; Liste.sichern(); tonStellen(); Ton.klick(); };
+$('tonknopf').onclick = $('tonpause').onclick = () => { Liste.merk.laut = !Liste.merk.laut; Liste.sichern(); tonStellen(); Ton.klick(); if (Ton.an && S.bild === 'spiel') { Musik.an(0); Musik.leise(S.pause); } };
 const whatsapp = t => { const l = document.createElement('a'); l.href = 'https://wa.me/?text=' + encodeURIComponent(`${t} ${location.origin + location.pathname}`); l.target = '_blank'; l.rel = 'noopener'; l.click(); };
 $('einladen').onclick = () => { const s = spitze(); whatsapp(s ? `${s.name} sitzt mit ${meter(s.cm)} auf dem Katzenthron. Stürzt du ${s.name}?` : 'Staple Avi, Kaya und Maja beim Katzenturm. Wie hoch kommst du?'); };
 $('fordern').onclick = () => { const s = spitze(); whatsapp(s && s.id === Liste.schluessel(S.name) ? `Ich sitze mit ${meter(s.cm)} auf dem Katzenthron. Trau dich!` : `Mein Katzenturm ist ${meter(Math.round(S.hoehe))} hoch, mit ${katzen(S.anzahl)}. Schaffst du mehr?`); };
