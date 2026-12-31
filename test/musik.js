@@ -12,7 +12,7 @@ const Musik = (() => {
     s1: { takt: 152, l: takte(16, 152), ref: 0, sp: ['bit-a', 'bit-b'], laut: .72 }, s2: { takt: 172, l: takte(24, 172), ref: 0, sp: ['surf-a', 'surf-b'], laut: .85 },
     s3: { takt: 134, l: takte(16, 134), ref: 0, sp: ['techno-a', 'techno-b'], laut: .85 }, s4: { takt: 112, l: takte(16, 112), ref: 0, sp: ['jazz-a', 'jazz-b'], laut: .85 },
   };
-  const roh = {}, G = [], Q = []; let stk = 'turm', puffer = [], ac = null, aus = null, sieb = null, still = true, bereit = false, marke = 0, start = 0, rate = 1, lage = 0, stufe = 0, rausch = false, finale = false, zeitlupe = false, leise = false, uhr = 0, probt = null, wecker = 0, spann = 0, einsatz = 0;
+  const roh = {}, G = [], Q = []; let stk = 'turm', puffer = [], ac = null, aus = null, sieb = null, still = true, bereit = false, marke = 0, start = 0, rate = 1, lage = 0, stufe = 0, rausch = false, finale = false, zeitlupe = false, leise = false, uhr = 0, probt = null, wecker = 0, spann = 0, einsatz = 0, platzBis = 0, platzTief = 1;
   const holen = n => roh[n] || (roh[n] = fetch(`musik/${n}.mp3`).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).catch(() => { roh[n] = null; return null; })), laden = (id = stk) => Promise.all(STUECKE[id].sp.map(holen));
   async function dekodieren(ab = 0) {
     const meins = ++marke, l = await laden(stk); if (meins !== marke) return false;
@@ -23,7 +23,7 @@ const Musik = (() => {
   const stoppen = () => { for (const q of Q) { try { q && q.stop(); } catch { /* lief nicht */ } } Q.length = 0; };
   const setz = (p, z, t = .12) => p.setTargetAtTime(z, ac.currentTime, t);
   function lauf() {
-    if (!ac || ac.state !== 'running') return; const redet = Stimme.spricht || Meme.voll, laut = (still ? 0 : probt ? .6 : leise ? .16 : redet ? STUECKE[stk].redet || .13 : rausch ? .62 : .46) * (STUECKE[stk].laut || 1); setz(aus.gain, laut, still ? .18 : redet ? .06 : .2); if (!bereit || still || !Q[0]) { if (still && Q[0] && aus.gain.value < .004) stoppen(); return; }
+    if (!ac || ac.state !== 'running') return; const redet = Stimme.spricht || Meme.voll, laut = (still ? 0 : probt ? .6 : leise ? .16 : redet ? STUECKE[stk].redet || .13 : rausch ? .62 : .46) * (STUECKE[stk].laut || 1) * (ac.currentTime < platzBis ? platzTief : 1); setz(aus.gain, laut, still ? .18 : redet ? .06 : .2); if (!bereit || still || !Q[0]) { if (still && Q[0] && aus.gain.value < .004) stoppen(); return; }
     setz(G[0].gain, 1); setz(G[1].gain, (probt ? 1 : rausch ? 1.15 : [0, .45, .8, 1][stufe]) * (1 - spann * .7), spann ? .08 : frisch() ? .02 : .5); setz(G[2].gain, 1.05); setz(sieb.frequency, finale && !probt ? 420 : 18000 * .022 ** spann, finale ? .5 : spann ? .07 : .03);
     const r = probt ? 1 : zeitlupe ? .42 : rausch ? 1.12 : 1 + Math.min(.09, stufe * .03), t = ac.currentTime; lage = (lage + (t - uhr) * rate) % STUECKE[stk].l; uhr = t; if (Math.abs(r - rate) > .002) { rate += (r - rate) * (zeitlupe ? .5 : .22); for (const q of Q) if (q) q.playbackRate.setValueAtTime(rate, t); }
   }
@@ -41,6 +41,7 @@ const Musik = (() => {
     /* gleich beim Refrain einsteigen, zum Beispiel beim neuen Rekord */
     refrain() { if (bereit && !still && Q[0] && !(STUECKE[stk].drop && STUECKE[stk].drop.some(d => lage > d - .3 && lage < d + 9))) spielen(STUECKE[stk].ref); },
     /* Katzapult: Beim Ziehen wird die Musik dumpf (p von 0 bis 1), beim Loslassen springt sie voll in den Refrain, abwechselnd in den einen und den anderen */
+    platz(s, tief) { if (ac) { platzBis = ac.currentTime + s; platzTief = tief; } },
     spannen(p) { spann = Math.max(0, Math.min(1, p)); },
     drop() { spann = 0; const d = STUECKE[stk].drop; if (!d || !bereit || still || probt || !Q[0]) return; einsatz = (einsatz + 1) % d.length; sieb.frequency.cancelScheduledValues(ac.currentTime); sieb.frequency.value = 18000; spielen(d[einsatz] - .1); },
     /* zurück zum ruhigen Teil fürs nächste Zielen; das Spulgeräusch deckt den Sprung zu */

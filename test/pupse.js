@@ -1,5 +1,5 @@
 'use strict';
-/* Die Pupse: jeder wird frisch ausgerechnet, darum klingt keiner genau wie der andere. Eine flatternde Pulsfolge läuft durch zwei Resonanzen,
+/* Die Pupse: jeder wird frisch ausgerechnet, darum klingt keiner genau wie der andere. Eine flatternde Pulsfolge läuft durch drei Resonanzen,
    dazu Luft und bei Bedarf Blasen. Werte: d Dauer, f Tonhöhe über die Zeit, zitt Unruhe der Tonhöhe, flat [Hertz, Tiefe] Knattern,
    res Klangfarbe, luft Zischen, nass Blubbern, tor Pausen dazwischen */
 const Pupse = (() => {
@@ -24,23 +24,57 @@ const Pupse = (() => {
     { n: 'Kettensäge!', d: .7, f: [70, 128, 118, 135, 60], zitt: .07, flat: [47, .8], res: [820, 1700], luft: .25 },
     { n: 'Hatschi!', d: .4, f: [210, 260, 120, 84], zitt: .1, flat: [33, .5], res: [720, 1500], luft: .8, tor: [3.4, .2] },
   ];
-  const KARACHO = { d: 2.5, f: [52, 74, 60, 118, 86, 150, 96, 190, 120, 240, 140, 90, 60, 42], zitt: .3, flat: [17, .75], res: [330, 860], luft: .55, nass: 2.4, laut: 1.5, wah: .7 }, GRUMMEL = { d: .8, f: [46, 62, 40, 70, 38], zitt: .12, flat: [6, .8], res: [180, 380], luft: .02, nass: .5, laut: 1.1 };
+  /* Der Super-Pups besteht aus vielen kleinen: erst der Knall, dann in wechselnder Reihenfolge der ganze Rest, am Ende geht die Luft aus */
+  const KNALL = { d: .8, f: [70, 230, 165, 128, 98, 74], zitt: .14, flat: [21, .55], res: [520, 1250], luft: .55, laut: 1.45 },
+    TEILE = [
+      { d: .42, f: [128, 116, 140, 118], zitt: .06, flat: [0, 0], res: [540, 1300], luft: .2, tor: [13, .5], laut: 1.2 },
+      { d: .4, f: [300, 540, 430, 700], zitt: .06, flat: [36, .4], res: [1000, 2000], luft: .1, laut: 1.05 },
+      { d: .55, f: [98, 72, 112, 62], zitt: .3, flat: [16, .8], res: [420, 1000], luft: .5, nass: 2.4, laut: 1.25 },
+      { d: .36, f: [176, 208, 200, 188], zitt: .03, flat: [0, 0], res: [620, 1500], luft: .08, laut: 1.15 },
+      { d: .48, f: [74, 52, 62, 44], zitt: .14, flat: [12, .6], res: [440, 1050], luft: .2, laut: 1.35 },
+      { d: .44, f: [92, 150, 118, 170, 96], zitt: .1, flat: [44, .8], res: [820, 1700], luft: .3, laut: 1.2 },
+    ],
+    AUSLAUF = { d: .65, f: [150, 104, 78, 56, 38], zitt: .2, flat: [10, .8], res: [460, 1150], luft: .4, nass: 1.8, laut: 1.15 },
+    KARACHO = KNALL, GRUMMEL = { d: .75, f: [62, 84, 54, 96, 50], zitt: .14, flat: [7, .75], res: [320, 760], luft: .05, nass: 1.6, laut: .62 };
+  /* Handylautsprecher geben unter 450 Hertz fast nichts her. Darum schnappt die Klappe hart auf (viele Obertöne), drei Resonanzen heben die Mitten,
+     und die Lautstärke richtet sich nach dem, was vom Klang auf einem Handy übrig bleibt. */
   function rechnen(a, hoch = 1) {
-    const w = .9 + Math.random() * .2, n = Math.floor(a.d * w * SR), x = new Float32Array(n), f = a.f.map(v => v * hoch * (.93 + Math.random() * .14)), ton = a.ton === undefined ? 1 : a.ton; let ph = 0, zit = 1, ziel = 1, lz = 0, r1 = 0, r2 = 0, s1 = 0, s2 = 0, blase = 0, bf = 0, bp = 0, tief = 0;
+    const w = .9 + Math.random() * .2, n = Math.floor(a.d * w * SR), x = new Float32Array(n), f = a.f.map(v => v * hoch * (.93 + Math.random() * .14)), ton = a.ton === undefined ? 1 : a.ton, h5 = hoch ** .5, h3 = hoch ** .3;
+    let ph = 1, zit = 1, ziel = 1, lz = 0, r1 = 0, r2 = 0, r3 = 0, s1 = 0, s2 = 0, s3 = 0, blase = 0, bf = 0, bp = 0, stoss = 1, c1 = 0, c2 = 0, c3 = 0, g = 0, F = f[0], mittel = 0; const FEIN = 16, von = Math.min(1, a.d > 1 ? .22 : .06), koeff = r => 2 * Math.sin(Math.PI * Math.min(.2, r / SR));
     for (let i = 0; i < n; i++) {
-      const t = i / SR, q = i / n, p = q * (f.length - 1), k = Math.min(f.length - 2, Math.floor(p)), u = p - k; let F = a.stufig ? f[Math.min(f.length - 1, Math.floor(q * f.length))] : f[k] + (f[k + 1] - f[k]) * u;
-      if (--lz <= 0) { lz = SR * (.008 + Math.random() * .02); ziel = 1 + (Math.random() * 2 - 1) * a.zitt; } zit += (ziel - zit) * .006; F *= zit; ph += F / SR; if (ph >= 1) ph -= 1;
-      /* Puls: Klappe schnappt auf und fällt langsam zu */
-      let y = (ph < .28 ? Math.sin(ph / .28 * Math.PI) : -.32 * Math.sin((ph - .28) / .72 * Math.PI)) * ton; y += (Math.random() * 2 - 1) * a.luft * (.35 + .65 * (ph < .4 ? 1 : .3)) * .45;
-      let g = Math.min(1, t / .008) * Math.min(1, (n - i) / SR / (a.d > 1 ? .22 : .05)); if (a.flat[0]) g *= 1 - a.flat[1] * (.5 + .5 * Math.sin(6.283 * a.flat[0] * hoch ** .3 * t + Math.sin(t * 9) * 1.500)); if (a.tor && (t * a.tor[0]) % 1 > 1 - a.tor[1]) g *= .02;
-      if (a.nass) { if (blase <= 0 && Math.random() < a.nass * 14 / SR) { blase = 1; bf = 240 + Math.random() * 620; bp = 0; } if (blase > 0) { blase -= 26 / SR; bf += 900 / SR * 8; bp += bf / SR; y += Math.sin(bp * 6.283) * Math.max(0, blase) * .8 * a.nass ** .4; } }
-      const m = a.wah ? 1 + a.wah * .7 * Math.sin(t * 13) : 1, c1 = 2 * Math.sin(Math.PI * Math.min(.22, a.res[0] * m * hoch ** .5 / SR)), c2 = 2 * Math.sin(Math.PI * Math.min(.22, a.res[1] * m * hoch ** .5 / SR)); s1 += c1 * r1; r1 += c1 * (y - s1 - .32 * r1); s2 += c2 * r2; r2 += c2 * (y - s2 - .3 * r2); tief += (y - tief) * .05; x[i] = Math.tanh((r1 * 1.100 + r2 * .55 + tief * .3 + y * .2) * g * 1.700);
+      const t = i / SR;
+      if (i % FEIN === 0) {
+        const q = i / n, p = q * (f.length - 1), k = Math.min(f.length - 2, Math.floor(p)); F = a.stufig ? f[Math.min(f.length - 1, Math.floor(q * f.length))] : f[k] + (f[k + 1] - f[k]) * (p - k);
+        lz -= FEIN; if (lz <= 0) { lz = SR * (.008 + Math.random() * .02); ziel = 1 + (Math.random() * 2 - 1) * a.zitt; } zit += (ziel - zit) * .1; F *= zit;
+        g = Math.min(1, (t + .001) / .005) * Math.min(1, (n - i) / SR / von); if (a.flat[0]) g *= 1 - a.flat[1] * (.5 + .5 * Math.sin(6.283 * a.flat[0] * h3 * t + Math.sin(t * 9) * 1.500)); if (a.tor && (t * a.tor[0]) % 1 > 1 - a.tor[1]) g *= .02;
+        const m = a.wah ? 1 + a.wah * .7 * Math.sin(t * 13) : 1; c1 = koeff(a.res[0] * 1.150 * m * h5); c2 = koeff(a.res[1] * 1.200 * m * h5); c3 = koeff(2700 * h3);
+      }
+      ph += F / SR; if (ph >= 1) { ph %= 1; stoss = Math.random() < a.zitt * .35 ? .25 : .78 + Math.random() * .3; }
+      const auf = ph < .05 ? ph / .05 : Math.exp(-(ph - .05) * 6.500); let y = (auf - .19) * stoss * ton + (Math.random() * 2 - 1) * a.luft * (.12 + .88 * auf) * .6;
+      if (a.nass) { if (blase <= 0 && Math.random() < a.nass * 14 / SR) { blase = 1; bf = 420 + Math.random() * 760; bp = 0; } if (blase > 0) { blase -= 26 / SR; bf += 900 / SR * 8; bp += bf / SR; y += Math.sin(bp * 6.283) * Math.max(0, blase) * .8 * a.nass ** .4; } }
+      s1 += c1 * r1; r1 += c1 * (y - s1 - .34 * r1); s2 += c2 * r2; r2 += c2 * (y - s2 - .34 * r2); s3 += c3 * r3; r3 += c3 * (y - s3 - .6 * r3);
+      const z = Math.tanh((r1 * .9 + r2 * .75 + r3 * .4 + y * .35) * 1.500) * g; mittel += (z - mittel) * .006; x[i] = z - mittel;
     }
-    let sp = 0, e = 0; for (const v of x) { sp = Math.max(sp, Math.abs(v)); e += v * v; } const mass = Math.min(.9 / (sp || 1), .3 / Math.sqrt(e / n || 1)) * Math.min(1.500, a.laut || 1) * .72; for (let i = 0; i < n; i++) x[i] *= mass; return x;
+    let e = 0, l1 = 0, l2 = 0, zahl = 0; for (let i = 0; i < n; i++) { l1 += (x[i] - l1) * .12; const u = x[i] - l1; l2 += (u - l2) * .12; const v = u - l2; if (v * v > 1e-5) { e += v * v; zahl++; } }
+    const mass = ZIEL / Math.sqrt(e / (zahl || 1) + 1e-6) * (a.laut || 1); for (let i = 0; i < n; i++) x[i] = Math.tanh(x[i] * mass / .92) * .92; return x;
   }
-  function spielen(x, laut = 1, wann = 0) { if (!Ton.wach()) return; const ac = Ton.ac, b = ac.createBuffer(1, x.length, SR), q = ac.createBufferSource(), g = ac.createGain(); b.getChannelData(0).set(x); q.buffer = b; g.gain.value = laut * .85; q.connect(g); g.connect(Ton.ziel); q.start(ac.currentTime + wann); return q; }
+  const ZIEL = .27;
+  /* Knall, bunte Reihe, Auslauf: lückenlos aneinander, so lang wie das Karacho dauert */
+  function strecke(hoch, dauer) {
+    const l = [rechnen(KNALL, hoch)]; let sum = l[0].length, r = []; const schluss = rechnen(AUSLAUF, hoch), voll = (dauer + .25) * SR - schluss.length;
+    while (sum < voll) { if (!r.length) { r = [...TEILE]; for (let i = r.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [r[i], r[j]] = [r[j], r[i]]; } } const y = rechnen(r.pop(), hoch * (.9 + Math.random() * .25)); l.push(y); sum += y.length - 900; } l.push(schluss);
+    const x = new Float32Array(l.reduce((a, y) => a + y.length - 900, 900)); let p = 0; for (const y of l) { for (let i = 0; i < y.length; i++) x[p + i] = Math.max(-.95, Math.min(.95, x[p + i] + y[i])); p += y.length - 900; } return x;
+  }
+  /* Pupse laufen an der Musik und am Begrenzer vorbei direkt zum Lautsprecher; der Rest macht solange Platz */
+  function spielen(x, laut = 1, wann = 0, tief = .42) { if (!Ton.wach()) return; const ac = Ton.ac, b = ac.createBuffer(1, x.length, SR), q = ac.createBufferSource(), g = ac.createGain(); b.getChannelData(0).set(x); q.buffer = b; g.gain.value = laut; q.connect(g); g.connect(ac.destination); q.start(ac.currentTime + wann); if (tief < 1) Ton.platz(Math.min(.8, x.length / SR), tief, wann); return g; }
   let beutel = []; const HOCH = { avi: .78, kaya: 1.05, maja: 1.6 };
   /* reihum aus dem Beutel, damit sich nichts sofort wiederholt; liefert den Namen des Werks */
   function eins(art = 'kaya', laut = 1) { if (!beutel.length) { beutel = ARTEN.map((_, i) => i); for (let i = beutel.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [beutel[i], beutel[j]] = [beutel[j], beutel[i]]; } } const a = ARTEN[beutel.pop()]; if (Ton.an) spielen(rechnen(a, HOCH[art] || 1), laut); return a.n; }
-  return { ARTEN, KARACHO, GRUMMEL, SR, rechnen, eins, grummel(art) { if (Ton.an) spielen(rechnen(GRUMMEL, HOCH[art] ** .6)); }, karacho(art, wann = 0) { if (Ton.an) spielen(rechnen(KARACHO, HOCH[art] ** .6), 1.150, wann); } };
+  const kar = art => HOCH[art] ** .6; let vorrat = null;
+  return { ARTEN, KARACHO, GRUMMEL, SR, rechnen, strecke, eins,
+    /* Bauchgrummeln, und zwei Vorboten rutschen schon heraus; nebenbei wird der große Pups ausgerechnet, damit er ohne Ruckler kommt */
+    grummel(art, dauer = 2.100) { vorrat = null; if (!Ton.an) return; spielen(rechnen(GRUMMEL, kar(art)), 1, 0, .7); for (const [w, h] of [[.2, 1.5], [.44, 2]]) spielen(rechnen({ d: .1, f: [150, 230], zitt: .03, flat: [0, 0], res: [700, 1500], luft: .1, laut: .7 }, h * .8), .9, w, 1); setTimeout(() => { vorrat = strecke(kar(art), dauer); }, 60); },
+    /* Vollgas: Der Knall gehört ihm allein, danach darf die Ansagerin drüber reden */
+    karacho(art, dauer = 2.100) { if (!Ton.an) return; const x = vorrat || strecke(kar(art), dauer); vorrat = null; const g = spielen(x, 1, 0, .22); if (!g) return; const t = Ton.ac.currentTime; g.gain.setValueAtTime(1, t); g.gain.setValueAtTime(1, t + .85); g.gain.linearRampToValueAtTime(.78, t + 1); g.gain.setValueAtTime(.78, t + 2.200); g.gain.linearRampToValueAtTime(1, t + 2.500); Musik.platz(dauer + .3, .4); },
+    nachzuegler(art) { if (Ton.an) spielen(rechnen(ARTEN[7], HOCH[art]), .8); } };
 })();

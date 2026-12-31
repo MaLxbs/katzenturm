@@ -1,7 +1,7 @@
 'use strict';
 /* Geräusche entstehen im Browser (Web Audio), nur gesprochen wird aus Dateien (stimme.js). */
 const Ton = (() => {
-  let ac = null, aus = null, enge = null, rausch = null, an = true;
+  let ac = null, aus = null, enge = null, haupt = null, rausch = null, an = true;
   const STIMME = { avi: [470, .5], kaya: [385, .44], maja: [730, .36] };
 
   function wach() {
@@ -9,7 +9,7 @@ const Ton = (() => {
     if (!ac) {
       const K = window.AudioContext || window.webkitAudioContext; if (!K) return false;
       ac = new K(); try { navigator.audioSession.type = 'playback'; } catch { /* nur neuere iPhones: Ton auch bei Stummschalter */ } enge = ac.createDynamicsCompressor(); enge.threshold.value = -16; enge.ratio.value = 5;
-      aus = ac.createGain(); aus.gain.value = .6; aus.connect(enge); enge.connect(ac.destination);
+      aus = ac.createGain(); aus.gain.value = .6; aus.connect(enge); haupt = ac.createGain(); enge.connect(haupt); haupt.connect(ac.destination);
       rausch = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = rausch.getChannelData(0);
       for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     }
@@ -59,6 +59,8 @@ const Ton = (() => {
   const glocke = (f, wann = 0, laut = .22) => { klang('sine', [[0, f]], [[0, 0], [.008, laut], [.5, 0]], wann); klang('triangle', [[0, f * 2]], [[0, 0], [.006, laut * .4], [.22, 0]], wann); };
   return {
     get an() { return an; }, set an(x) { an = x; if (!x && typeof Stimme !== 'undefined') Stimme.still(); if (ac) (x ? ac.resume() : ac.suspend()).catch(() => {}); },
+    /* Für einen Pups macht alles andere kurz Platz: s Sekunden lang auf den Anteil tief */
+    platz(s, tief = .42, wann = 0) { if (!haupt) return; const t = ac.currentTime + wann, p = haupt.gain; p.cancelScheduledValues(t); p.setTargetAtTime(tief, t, .012); p.setTargetAtTime(1, t + s, .12); },
     wach, miau, schnurren, get ac() { return ac; }, get ziel() { return enge; }, get rauschen() { return rausch; },
     los() { luft('bandpass', [[0, 1500], [.28, 420]], [[0, 0], [.03, .42], [.28, 0]], 1.4); klang('square', [[0, 260], [.04, 180]], [[0, .06], [.05, 0]]); },
     plumps(kraft = 1) { klang('sine', [[0, 165], [.13, 52]], [[0, 0], [.005, .55 * kraft], [.17, 0]]); luft('lowpass', [[0, 900], [.09, 200]], [[0, .3 * kraft], [.1, 0]]); },
