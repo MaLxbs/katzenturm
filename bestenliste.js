@@ -1,12 +1,15 @@
 'use strict';
 /* Gemeinsame Bestenliste in einer Firebase Realtime Database, ohne Anmeldung.
-   rekorde/<schluessel> = {name, cm, katzen, am}, sprueche/<schluessel> = {text, cm}, angriffe/<schluessel>-<cm> = Anzahl,
+   rekorde/r<Runde>-<schluessel> = {name, cm, katzen, am}, sprueche/r<Runde>-<schluessel> = {text, cm}, angriffe/r<Runde>-<schluessel>-<cm> = Anzahl,
    spieler/<schluessel> = Katzensticks und Kleidung (laden.js). Die Regeln in firebase-regeln.json lassen nur höhere Türme durch.
    Ohne Verbindung zählt vorübergehend nur dieses Gerät, das Ergebnis wird später nachgetragen. */
 const Liste = (() => {
   const MERK = 'katzenturm.v1';
   const DATENBANK = 'https://katzenturm-f30cd-default-rtdb.europe-west1.firebasedatabase.app';   // Adresse der Datenbank, nicht geheim
   const API = DATENBANK.replace(/\/+$/, '');
+  /* Neue Runde: Zahl erhöhen, dann beginnt die Bestenliste bei null. Alte Türme bleiben in der Datenbank, zählen aber nicht mehr.
+     Katzensticks und Kleidung hängen nicht an der Runde. */
+  const RUNDE = 2, R = `r${RUNDE}-`;
   let sprueche = {}, angriffe = {}, spieler = {};
   let zustand = 'laedt', fern = [], melde = () => {};
 
@@ -24,6 +27,7 @@ const Liste = (() => {
   /* ---- Merkzettel dieses Geräts: letzter Name, Namen zum Antippen, eigene Bestwerte, noch nicht geteilte Ergebnisse, Ton ---- */
   let merk = { name: '', namen: [], beste: {}, offen: {}, laut: true, thron: '' };
   try { merk = Object.assign(merk, JSON.parse(localStorage.getItem(MERK) || '{}')); } catch { /* gesperrt */ }
+  if (merk.runde !== RUNDE) Object.assign(merk, { beste: {}, offen: {}, thron: '', runde: RUNDE });
   const sichern = () => { try { localStorage.setItem(MERK, JSON.stringify(merk)); } catch { /* gesperrt */ } };
 
   const putzen = (id, v) => {
@@ -39,7 +43,7 @@ const Liste = (() => {
   const flick = (pfad, wert) => fetch(`${API}/${pfad}.json`, { method: 'PATCH', body: JSON.stringify(wert) });
   async function lesen() {
     const [r, s, a, p] = await Promise.all([hol('rekorde'), hol('sprueche').catch(() => sprueche), hol('angriffe').catch(() => angriffe), hol('spieler').catch(() => spieler)]);
-    sprueche = s; angriffe = a; spieler = p; uebernehmen(Object.values(r));
+    sprueche = s; angriffe = a; spieler = p; uebernehmen(Object.entries(r).filter(([k]) => k.startsWith(R)).map(([, v]) => v));
   }
   async function schreiben(e) {
     if (!DATENBANK) return 'lokal';
@@ -47,7 +51,7 @@ const Liste = (() => {
     for (let versuch = 0; versuch < 2; versuch++) {
       try {
         await lesen(); if (!besser()) return 'schonda';
-        const r = await setz('rekorde/' + id, { name: e.name, cm: e.cm, katzen: e.katzen, am: { '.sv': 'timestamp' } });
+        const r = await setz('rekorde/' + R + id, { name: e.name, cm: e.cm, katzen: e.katzen, am: { '.sv': 'timestamp' } });
         if (r.ok) { await lesen(); return 'geteilt'; }
       } catch { /* kein Netz */ }
       await new Promise(w => setTimeout(w, 400 + Math.random() * 700));
@@ -86,11 +90,11 @@ const Liste = (() => {
 
   /* Wer oben steht, sitzt auf dem Thron: Spruch gilt nur für genau diesen Rekord */
   function koenig() {
-    const k = zeilen()[0]; if (!k) return null; const s = sprueche[k.id], a = Number(angriffe[k.id + '-' + k.cm]);
+    const k = zeilen()[0]; if (!k) return null; const s = sprueche[R + k.id], a = Number(angriffe[R + k.id + '-' + k.cm]);
     return { ...k, spruch: zustand === 'live' && s && Number(s.cm) === k.cm ? sauber(s.text, 60) : '', abgewehrt: zustand === 'live' && a > 0 ? Math.floor(a) : 0 };
   }
-  const angriff = k => { if (zustand === 'live' && k) setz(`angriffe/${k.id}-${k.cm}`, { '.sv': { increment: 1 } }).then(lesen).catch(() => {}); };
-  async function spruch(name, cm, text) { const t = sauber(text, 60); if (!t) return false; try { const r = await setz('sprueche/' + schluessel(name), { text: t, cm }); if (r.ok) await lesen(); return r.ok; } catch { return false; } }
+  const angriff = k => { if (zustand === 'live' && k) setz(`angriffe/${R}${k.id}-${k.cm}`, { '.sv': { increment: 1 } }).then(lesen).catch(() => {}); };
+  async function spruch(name, cm, text) { const t = sauber(text, 60); if (!t) return false; try { const r = await setz('sprueche/' + R + schluessel(name), { text: t, cm }); if (r.ok) await lesen(); return r.ok; } catch { return false; } }
 
   return {
     fern: { hol, flick }, get spieler() { return spieler; }, koenig, angriff, spruch, start, zeilen, speichern, sauber, schluessel, sichern, merk,
