@@ -10,13 +10,18 @@ const Station = (() => {
     leben: ['Extraleben', 'Ein Herz mehr', '<path d="M24 42C-4 24 8 4 24 15 40 4 52 24 24 42z"/>'],
     express: ['Express-Lieferung', 'Drei Katzen landen von selbst', '<path d="M24 3c9 8 10 20 6 31H18C14 23 15 11 24 3z"/><path d="M17 25 8 36l9-1zM31 25l9 11-9-1zM20 37l4 9 4-9z"/><circle cx="24" cy="18" r="4" fill="#0d2b33"/>'],
     minze: ['Katzenminze', 'Sofort in den Rausch', '<path d="M24 45V20" stroke="#ffcf2b" stroke-width="4"/><path d="M24 24C8 24 6 12 6 6c12 0 18 6 18 18zM24 34c14 0 18-9 18-16-11 0-18 5-18 16z"/>'],
+    zwilling: ['Zwillinge', 'Drei Katzen lang kommt jede im Doppelpack', '<path d="M3 38C-1 24 4 17 14 17s14 7 11 21z"/><path d="M5 19 4 7l8 6zM22 18l2-11-8 6z"/><path d="M25 42c-4-14 1-21 10-21s14 7 11 21z" stroke="#ffcf2b" stroke-width="2"/><path d="M27 23l-1-12 8 6zM43 22l2-11-8 6z"/><g fill="#0d2b33"><circle cx="10" cy="26" r="2.200"/><circle cx="18" cy="26" r="2.200"/><circle cx="31" cy="30" r="2.200"/><circle cx="40" cy="30" r="2.200"/></g>'],
+    gold: ['Goldrausch', 'Fünf goldene Katzen. Jede bringt 5 bis 10 Sticks', '<g fill="none" stroke-linecap="round"><path d="M10 40 30 14M22 43l17-23M6 28 20 9" stroke="#a8461f" stroke-width="8"/><path d="M11 35l5 4M18 26l5 4M25 17l5 4M25 36l5 4M32 27l5 4M8 21l5 4M14 13l5 4" stroke="#0d2b33" stroke-width="2.500"/></g><path d="M40 2l2.500 6.500L49 11l-6.500 2.500L40 20l-2.500-6.500L31 11l6.500-2.500z" fill="#fffdf8"/>'],
+    navi: ['Katzen-Navi', 'Vier Katzen lang: Wird die Linie grün, tippen!', '<path d="M24 46C13 33 8 26 8 19a16 16 0 0 1 32 0c0 7-5 14-16 27z"/><path d="M10 14 9 2l10 6zM38 14l1-12-10 6z"/><circle cx="24" cy="19" r="9" fill="#fffdf8"/><circle cx="24" cy="19" r="4" fill="#0d2b33"/>'],
+    stramm: ['Strammstehen', 'Feldwebel Maja brüllt, bis der Turm gerade steht', '<path d="M6 19h9L38 7v34L15 29H6z"/><path d="M11 30h8l3 13h-8z"/><path d="M42 17c4 4 4 10 0 14" fill="none" stroke="#0d2b33" stroke-width="3.500" stroke-linecap="round"/>'],
+    tuete: ['Wundertüte', 'Zwei Boosts auf einmal. Welche? Tja.', '<path d="M7 16h34l-4 29H11z"/><path d="M7 16l5-8 6 6 6-8 6 8 6-6 5 8z" fill="#a82517"/><path d="M19 26c0-7 11-7 11 0 0 4-5.500 4-5.500 8" fill="none" stroke="#fffdf8" stroke-width="3.500" stroke-linecap="round"/><circle cx="24.500" cy="39" r="2.300" fill="#fffdf8"/>'],
   };
   /* Sabotage: [Name, Erklärung, Farbe, Zeichen, Katzen lang] */
   const SAB = {
     turbo: ['Kaffee-Kran', 'Drei Katzen lang schwingt der Kran wie verrückt.', '#e8412f', '☕', 3], nebel: ['Nebel', 'Drei Katzen lang siehst du fast nichts.', '#7f9bb0', '🌫️', 3], kopf: ['Kopfstand', 'Zwei Katzen lang steht alles auf dem Kopf.', '#8a4fb0', '🙃', 2],
     seife: ['Seifenpfoten', 'Drei Katzen lang rutscht jede beim Landen weiter.', '#2f7fd6', '🧼', 3], mini: ['Winzling', 'Als Nächstes kommt ein Winzling. Darauf ist kaum Platz.', '#46a072', '🐜', 1], dunkel: ['Licht aus', 'Drei Katzen lang hast du nur eine Taschenlampe.', '#1c2440', '🔦', 3],
   };
-  let offen = false, plan = [], ende = null, art = -1, letzte = [], hilfe = 0, benutzt = false;
+  let offen = false, plan = [], ende = null, art = -1, letzte = [], boostAlt = [], hilfe = 0, benutzt = false;
   const bald = (ms, f) => plan.push(setTimeout(f, ms)), weg = () => { plan.forEach(clearTimeout); plan = []; }, bild = (n, k = 'figur') => { const i = el('img', k); i.src = `katzen/${n}.webp`; i.alt = ''; return i; };
   const misch = l => { for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return l; };
   function karte(titel, katze) { const k = el('div', 'stkarte'); k.append(bild(katze), el('p', 'sttitel', titel)); $('station').replaceChildren(k); return k; }
@@ -45,7 +50,8 @@ const Station = (() => {
   }
   function geschafft(k, leben, ton = 'richtig') {
     Ton.jubel(); bald(200, () => Stimme.sag('ansager', ton)); k.classList.add('jubel'); bald(1250, () => {
-      const l = ['xxl', ...misch(Object.keys(BOOST).filter(b => b !== 'xxl' && (b !== 'leben' || leben < 3))).slice(0, 2)]; if (leben === 1 && !l.includes('leben')) l[1] = 'leben'; const n = karte('Such dir einen Boost aus', 'maja-super'), w = el('div', 'boosts');
+      /* Drei von elf, und nie einer, den es schon beim letzten Mal gab. Ausnahme: das Herz, wenn nur noch eins da ist. */
+      const l = misch(Object.keys(BOOST).filter(b => !boostAlt.includes(b) && (b !== 'leben' || leben < 3))).slice(0, 3); if (leben === 1 && !l.includes('leben')) l[Math.floor(Math.random() * 3)] = 'leben'; boostAlt = [...l]; for (const b of l) for (const v of { xxl: [], minze: [], navi: ['navi_start', 'navi_ziel', 'navi_neu', 'navi_wenden'], stramm: ['stramm'] }[b] || ['b_' + b]) Stimme.holen(v); if (l.includes('tuete')) Stimme.holen('stramm'); const n = karte('Such dir einen Boost aus', 'maja-super'), w = el('div', 'boosts');
       l.forEach((b, i) => { const x = el('button', 'boost'); x.type = 'button'; x.style.animationDelay = i * .09 + 's'; x.innerHTML = `<svg viewBox="0 0 48 48" aria-hidden="true">${BOOST[b][2]}</svg>`; x.append(el('b', '', BOOST[b][0]), el('span', '', BOOST[b][1])); x.onclick = () => { Ton.held(); [...w.children].forEach(y => { y.disabled = true; y.classList.toggle('blass', y !== x); }); x.classList.add('gewaehlt'); bald(520, () => schluss(b)); }; w.append(x); }); n.append(w); Stimme.sag('ansager', 'waehle');
     });
   }

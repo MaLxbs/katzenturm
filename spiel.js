@@ -68,7 +68,7 @@ const katzen = n => n === 1 ? '1 Katze' : n + ' Katzen';
 
 /* =============== Zustand =============== */
 const S = { bild: 'start', name: '', zeit: 0, pause: false };
-const neuerStand = () => Object.assign(S, { turm: [], leben: 3, kombi: 0, genau: 0, hoehe: 0, anzahl: 0, phase: Math.random() * 6, seil: 0, art: null, flip: false, fall: null, weg: [], boden: [], schwank: 0, wackel: 0, lage: lage([]), tuete: [], letzte: '', vorbei: new Set(), rekord: false, ziele: [], plan: [], teile: [], worte: [], ruck: 0, kipp: null, schwenk: null, eile: false, hof: null, abflug: null, kost: '', seitKost: 1, seitKraft: 0, kostAlt: [], xxl: 0, langsam: 0, kleber: 0, express: 0, rausch: 0, station: 1, ringe: [], blitz: 0, zoom: 0, stopp: 0, laser: null, ruhig: 0, retter: 0, wind: 0, windZiel: 0, ruettel: null, tempo: 1, stoer: null, stoerAb: 0, stoerAlt: '', verlust: -9, krone: null, pulsAb: 0, puls: 0, finale: false, vogelAb: 0, tippBis: 0, gesagt: {}, rettung: null, wunder: null, sab: null, mini: 0, sticks: 0, flug: [], maus: null, gold: false, ufo: null, nacht: 0, kopfW: 0, nachholen: null, halt: false, joker: { maja: 1, tape: 1, frage: 1, ...(S.name ? Konto.von(S.name).j : {}) } });
+const neuerStand = () => Object.assign(S, { turm: [], leben: 3, kombi: 0, genau: 0, hoehe: 0, anzahl: 0, phase: Math.random() * 6, seil: 0, art: null, flip: false, fall: null, weg: [], boden: [], schwank: 0, wackel: 0, lage: lage([]), tuete: [], letzte: '', vorbei: new Set(), rekord: false, ziele: [], plan: [], teile: [], worte: [], ruck: 0, kipp: null, schwenk: null, eile: false, hof: null, abflug: null, kost: '', seitKost: 1, seitKraft: 0, kostAlt: [], xxl: 0, langsam: 0, kleber: 0, zwilling: 0, doppel: null, goldig: 0, navi: 0, stramm: null, express: 0, rausch: 0, station: 1, ringe: [], blitz: 0, zoom: 0, stopp: 0, laser: null, ruhig: 0, retter: 0, wind: 0, windZiel: 0, ruettel: null, tempo: 1, stoer: null, stoerAb: 0, stoerAlt: '', verlust: -9, krone: null, pulsAb: 0, puls: 0, finale: false, vogelAb: 0, tippBis: 0, gesagt: {}, rettung: null, wunder: null, sab: null, mini: 0, sticks: 0, flug: [], maus: null, gold: false, ufo: null, nacht: 0, kopfW: 0, nachholen: null, halt: false, joker: { maja: 1, tape: 1, frage: 1, ...(S.name ? Konto.von(S.name).j : {}) } });
 const setzen = (art, x, f, flip, kost = '') => ({ art, kost, leicht: kost === 'avi-cool', breit: kost === 'kaya-toast' ? 1.5 : 1, x, xd: x, f, fd: f, fv: 0, s: 0, v: 0, flip, dreh: 0, drehZ: 0, saat: Math.random() * 4, froh: 0 });
 const ichId = () => S.ich || (S.ich = Liste.schluessel(S.name || Liste.merk.name || ''));
 const spaeter = (s, fn) => S.plan.push([S.zeit + s, fn]);
@@ -163,12 +163,13 @@ function losgehts() {
 function naechste() {
   if (S.bild !== 'spiel') return; if (Station.offen || Meme.voll || S.halt) return spaeter(.2, naechste);
   if (S.express > 0) { S.express--; const art = S.turm.length && S.turm[S.turm.length - 1].art === 'avi' ? 'kaya' : 'avi'; S.fall = { art, kost: '', x: anzeigeX(S.turm.length - 1), y: oben() + (S.ufo ? 84 : 150), vy: 260, dreh: 0, flip: Math.random() < .5, express: true }; if (S.ufo) Ton.kostuem(); else Ton.zisch(); return; }
+  if (S.doppel) { const d = S.doppel; S.doppel = null; S.fall = { art: d.art, kost: d.kost, x: anzeigeX(S.turm.length - 1), y: oben() + 150, vy: 260, dreh: 0, flip: d.flip, express: true }; wort('Zwilling!', d.x, S.hoehe + 60, 24, '#2f7fd6', 1); Ton.zisch(); return; }
   if (S.ufo && !S.ufo.weg) { S.ufo.weg = S.zeit; Ton.strahl(.8); }
   if (S.hoehe >= S.station * 500) return zurStation();
   S.art = S.xxl ? (Math.random() < .5 ? 'kaya' : 'avi') : ziehen(); S.flip = Math.random() < .5; S.seil = 0; S.kost = S.xxl ? '' : verkleiden(S.art); S.seitKraft++;
   if (S.xxl) { wort('XXL-Katze!', 0, S.hoehe - 40, 34, ROT, 1.6); Stimme.ruf('xxl_' + S.art, true, 'kran'); Ton.beben(.7); S.ruck = 9; return; }
   if (S.sab && S.sab.art === 'mini') { S.mini = 1; S.kost = ''; wort('Winzling!', 0, S.hoehe - 40, 28, ROT, 1.4); Ton.quiek(); return; }
-  if (!S.kost && S.anzahl > 3 && Math.random() < .075) { S.gold = true; wort('Goldkatze!', 0, S.hoehe - 40, 32, '#b87a00', 1.5); Ton.glanz(); Stimme.ruf('gold'); }
+  if (S.goldig) { S.gold = true; Ton.glanz(); } else if (!S.kost && S.anzahl > 3 && Math.random() < .075) { S.gold = true; wort('Goldkatze!', 0, S.hoehe - 40, 32, '#b87a00', 1.5); Ton.glanz(); Stimme.ruf('gold'); }
   if (!S.maus && S.anzahl > 3 && !S.sab && Math.random() < .13) { S.maus = { t: 0, auf: S.turm.length }; Ton.quiek(); }
   if (S.kost === 'avi-party') S.flip = false;      // sonst steht die Jahreszahl spiegelverkehrt
   if (S.kost) { const v = KOST[S.kost]; if (v.tipp) S.seitKraft = 0; Ton.kostuem(); wort(v.ruf, 0, S.hoehe - 40, 30, ROT, 1.3); if (!Stimme.ruf('c_' + S.kost, false, 'kran')) Stimme.holen('c_' + S.kost); if (v.tipp && !S.gesagt[S.kost]) { S.gesagt[S.kost] = 1; sagen(v.tipp, 4); } return; }
@@ -180,10 +181,34 @@ function zurStation() {
   Station.start(m, S.leben, S.joker.frage, (b, sab, benutzt) => {
     $('ecke').hidden = false; vorher = performance.now(); if (benutzt) S.joker.frage--; if (sab) { S.sab = { art: sab, n: Station.SAB[sab][4] }; S.ruck = 8; Ton.boom(); wort(Station.SAB[sab][0] + '!', 0, S.hoehe - 44, 32, ROT, 1.6); }
     if (b) { stick(5, 0, S.hoehe - 20); if (Math.random() < .4) Meme.bald(Meme.wahl(['happy', 'klavier']));
-      if (b === 'xxl') S.xxl = 1; if (b === 'zeit') S.langsam = 6; if (b === 'kleber') S.kleber = 4; if (b === 'express') S.express = 3; if (b === 'minze') rausch(7); if (b === 'leben') { S.leben = Math.min(3, S.leben + 1); Ton.herz(); kopf(); }
-      if (b !== 'minze') wort(Station.BOOST[b][0] + '!', 0, S.hoehe - 44, 34, ROT, 1.6); S.blitz = .7; S.zoom = .09; Ton.knall(); ring(0, S.hoehe, GELB, 2.2); if (b !== 'minze' && b !== 'xxl') Stimme.ruf('boost', true); }
-    spaeter(.55, naechste);
+      const l = b === 'tuete' ? wundertuete() : [b], still = b === 'minze'; l.forEach(boosten); if (!still) { const t = l.map(x => Station.BOOST[x][0]).join(' + ') + '!'; wort(t, 0, S.hoehe - 44, Math.min(34, 620 / t.length), ROT, l.length > 1 ? 2.6 : 1.6); } S.blitz = .7; S.zoom = .09; Ton.knall(); ring(0, S.hoehe, GELB, 2.2);
+      if (b === 'navi') Stimme.ruf('navi_start', true, 'navi'); else if (!still && b !== 'xxl' && b !== 'stramm') Stimme.ruf('b_' + b, true); }
+    spaeter(S.stramm ? 2.6 : .55, naechste);
   });
+}
+function boosten(b) {
+  if (b === 'xxl') S.xxl = 1; if (b === 'zeit') S.langsam = 6; if (b === 'kleber') S.kleber = 4; if (b === 'express') S.express = 3; if (b === 'minze') rausch(7); if (b === 'leben') { S.leben = Math.min(3, S.leben + 1); Ton.herz(); kopf(); }
+  if (b === 'zwilling') S.zwilling = 3; if (b === 'gold') { S.goldig = 5; Ton.kasse(); } if (b === 'navi') S.navi = 4; if (b === 'stramm') S.stramm = { t: 0 };
+}
+const wundertuete = () => { const l = ['xxl', 'zeit', 'kleber', 'express', 'zwilling', 'gold', 'navi', 'stramm']; if (S.leben < 3) l.push('leben'); const a = l.splice(Math.floor(Math.random() * l.length), 1)[0]; return [a, l[Math.floor(Math.random() * l.length)]]; };
+/* Strammstehen: Maja kommt ins Bild und brüllt, dann richtet sich der Turm auf */
+function strammSchritt(dt) {
+  const w = S.stramm, v = w.t; w.t += dt; const los = t => v < t && w.t >= t; if (los(.3)) { Ton.troete(); if (!Stimme.ruf('stramm', true, 'feldwebel')) Stimme.sag('feldwebel', 'stramm'); }
+  if (los(1)) { aufrichten(0); S.ruhig = Math.max(S.ruhig, 3); S.ruck = 11; S.zoom = .1; Ton.rums(); ring(0, oben() - 20, ROT, 2); S.turm.forEach((t, i) => spaeter((S.turm.length - i) * .025, () => { t.v = 5; })); }
+  if (w.t > 3.7) S.stramm = null;
+}
+function strammMalen(T) {
+  const w = S.stramm, k = F.k, q = Math.min(1, w.t / .35), z = Math.max(0, Math.min(1, (w.t - 3.2) / .4)), x = X(48 + 60 * (1 - q * (2 - q)) + 60 * z * z), y = Y(oben() - 34), M = Stimme.wer === 'feldwebel' ? Stimme.mund() : 0, b = M ? M.o : 0, f = 1.45; c.save(); c.fillStyle = 'rgba(13,43,51,.2)'; c.beginPath(); c.ellipse(x, y + 2 * k, 21 * k, 4 * k, 0, 0, 7); c.fill(); c.fillStyle = '#c98a4b'; c.strokeStyle = PAPIER; c.lineWidth = 3; kasten(x - 19 * k, y - 1 * k, 38 * k, 12 * k, 3); c.stroke(); c.fill(); c.fillStyle = '#8a5a2a'; c.fillRect(x - 19 * k, y + 4 * k, 38 * k, 1.2 * k); c.restore();
+  sticker('maja', 'gross', x, y + 1.500 * k, { f, dreh: b * .05, mund: M });
+  c.save(); c.translate(x - 13.500 * k, y - 23 * k); c.rotate(.12 + b * .08); c.scale(k, k); c.lineJoin = 'round'; for (const m of [1, 0]) { c.beginPath(); c.moveTo(1, -2.200); c.lineTo(-11, -8.500); c.lineTo(-11, 8.500); c.lineTo(1, 2.200); c.closePath(); if (m) { c.strokeStyle = PAPIER; c.lineWidth = 2.200; c.stroke(); } c.fillStyle = ROT; c.fill(); } c.fillStyle = '#a82517'; c.beginPath(); c.ellipse(-11, 0, 2.200, 8.500, 0, 0, 7); c.fill(); c.fillStyle = PAPIER; c.fillRect(-2, -2.600, 1.500, 5.200);
+  if (b > .12) { c.strokeStyle = PAPIER; c.lineWidth = 1.700; c.lineCap = 'round'; for (const [r, a] of [[16, .5], [21, .55], [26, .6]]) { c.globalAlpha = b; c.beginPath(); c.arc(-4, 0, r + (T * 30) % 5, Math.PI - a, Math.PI + a); c.stroke(); } } c.restore();
+}
+/* Katzen-Navi: Die Linie wird grün, kurz bevor der Kran richtig steht, damit die Zeit zum Tippen reicht */
+function naviMalen(T) {
+  if (!S.art || S.fall || S.seil < .72) return; const n = S.turm.length, z = anzeigeX(n - 1), a = kranX(), v = AUSSCHLAG * Math.cos(S.phase) * 6.2832 / periode(n) * S.tempo, t = (z - a) / (v || 1), jetzt = t > -.03 && t < .22, x = X(a), xz = X(z), y0 = Y(oben() + FALLHOEHE) + 5, y1 = Y(oben()), f = jetzt ? '#37d67a' : '#ff4b3a'; c.save(); c.lineCap = 'round';
+  for (const [b, w] of [['rgba(255,253,248,.9)', 9], [f, 5]]) { c.strokeStyle = b; c.lineWidth = w; c.beginPath(); c.moveTo(x, y0); c.bezierCurveTo(x, y0 + (y1 - y0) * .55, xz, y0 + (y1 - y0) * .35, xz, y1 - 8); c.stroke(); }
+  c.strokeStyle = '#fff'; c.lineWidth = 2; c.setLineDash([2, 11]); c.lineDashOffset = -T * 60; c.beginPath(); c.moveTo(x, y0); c.bezierCurveTo(x, y0 + (y1 - y0) * .55, xz, y0 + (y1 - y0) * .35, xz, y1 - 8); c.stroke(); c.setLineDash([]);
+  const p = 1 + (jetzt ? .25 : Math.sin(T * 6) * .06); c.translate(xz, y1 - 4); c.scale(p * F.k * .42, p * F.k * .42); c.beginPath(); c.moveTo(0, 0); c.bezierCurveTo(-12, -14, -16, -20, -16, -28); c.arc(0, -28, 16, Math.PI, 0); c.bezierCurveTo(16, -20, 12, -14, 0, 0); c.strokeStyle = PAPIER; c.lineWidth = 6; c.stroke(); c.fillStyle = f; c.fill(); c.fillStyle = PAPIER; c.beginPath(); c.arc(0, -28, 7, 0, 7); c.fill(); c.restore();
 }
 function rausch(n) { if (S.rausch <= 0) { Stimme.ruf('minze', true); Ton.anlauf(.5); S.blitz = .8; S.zoom = .12; wort('Katzenminze-Rausch!', 0, S.hoehe - 52, 34, ROT, 2); } S.rausch = Math.max(S.rausch, n); }
 const ring = (x, y, f, g = 1) => S.ringe.push({ x, y, f, g, t: 0 });
@@ -209,7 +234,8 @@ function anzeigeX(i) {
 }
 
 function landen() {
-  const a = S.fall, n = S.turm.length, d = a.x - anzeigeX(n - 1), e = a.express ? { genau: true, x: n ? S.turm[n - 1].x : 0, kombi: S.kombi, f: 1.1 } : aufsetzen(S.turm, a.art, d, S.kombi, { weit: S.rausch > 0 ? 2.1 : 1, klebt: S.kleber > 0 }); S.fall = null; if (!a.express) { if (S.kleber) S.kleber--; if (S.langsam) S.langsam--; if (S.rausch) S.rausch--; }
+  const a = S.fall, n = S.turm.length, d = a.x - anzeigeX(n - 1), e = a.express ? { genau: true, x: n ? S.turm[n - 1].x : 0, kombi: S.kombi, f: 1.1 } : aufsetzen(S.turm, a.art, d, S.kombi, { weit: S.rausch > 0 ? 2.1 : S.navi > 0 ? 1.8 : 1, klebt: S.kleber > 0 }), navi = S.navi > 0 && !a.express; S.fall = null; if (!a.express) { if (S.navi) S.navi--; if (S.goldig && a.gold) S.goldig--; if (S.kleber) S.kleber--; if (S.langsam) S.langsam--; if (S.rausch) S.rausch--; }
+  if (navi) Stimme.ruf(e.daneben ? 'navi_wenden' : e.genau ? 'navi_ziel' : 'navi_neu', true, 'navi');
   if (e.daneben) return daneben(a, d);
   if (S.sab && !a.express) { if (S.sab.art === 'seife' && !e.genau) { const g = (n ? ART[S.turm[n - 1].art].halt * S.turm[n - 1].f : KISSEN_HALT) * .96, x0 = n ? S.turm[n - 1].x : 0; e.x = x0 + Math.max(-g, Math.min(g, (e.x - x0) * 1.55 + Math.sign(d) * 1.5)); Ton.rutsch(); wort('Flutsch!', a.x, oben() + 60, 24, '#2f7fd6'); } sabWeniger(); }
   const q = setzen(a.art, e.x, e.f * (a.kost === 'avi-cool' || a.xxl ? 2 : 1) * (a.mini ? .5 : 1) * (S.rausch > 0 ? 1.12 : 1), a.flip, a.kost), xs = a.x, y = oben(); q.xd = e.x + (e.genau ? d : 0); q.fd = 1; q.dreh = a.dreh; q.v = -5.5; q.gold = a.gold; if (a.xxl) { q.leicht = true; Ton.knall(); S.ruck = 12; S.stopp = .1; S.blitz = .6; } S.turm.push(q);
@@ -219,7 +245,7 @@ function landen() {
   if (e.genau) {
     S.genau++; if (!a.express) stick(1, xs, y + 20); q.froh = S.zeit + 1.5; for (const t of S.turm) t.x *= .92; S.turm.slice(-3).forEach(t => { t.froh = S.zeit + 1.1; });
     Ton.genau(S.kombi); if (S.kombi > 1) Ton.schnurren(.9); else Ton.miau(a.art, 'kurz', .05, .7);
-    if (!a.express) { wort(['Sitzt!', 'Passt!', 'Wackelt!', 'Und hat Luft!', 'Einfach!', 'Unmenschlich!', 'Ehrenkatze!', 'Zauberei!'][Math.min(S.kombi, 8) - 1] + (S.kombi > 4 ? ' ×' + S.kombi : ''), xs, y + ART[a.art].oben + 14, 27 + Math.min(S.kombi, 6) * 3, ROT); const fisch = (Konto.tracht(ichId(), a.art) || {}).k === 'k1' && !a.kost; if (fisch && Math.random() < .5) { wort('BÄDA!', xs * .5, y + 84, 44, '#2a7de0', 1.3); Stimme.ruf('baeda', true); for (let i = 0; i < 9; i++) teil({ art: 'blase', x: xs + zufall(-20, 20), y: y + zufall(5, 45), vx: zufall(-20, 20), vy: zufall(30, 80), r: zufall(1.500, 4.500), f: '#fff', w: 0, lang: 1.300 }); } else if (S.kombi !== 5) Stimme.ruf('k' + Math.min(8, S.kombi), S.kombi < 5); }
+    if (!a.express) { wort(['Sitzt!', 'Passt!', 'Wackelt!', 'Und hat Luft!', 'Einfach!', 'Unmenschlich!', 'Ehrenkatze!', 'Zauberei!'][Math.min(S.kombi, 8) - 1] + (S.kombi > 4 ? ' ×' + S.kombi : ''), xs, y + ART[a.art].oben + 14, 27 + Math.min(S.kombi, 6) * 3, ROT); const fisch = (Konto.tracht(ichId(), a.art) || {}).k === 'k1' && !a.kost; if (fisch && Math.random() < .5) { wort('BÄDA!', xs * .5, y + 84, 44, '#2a7de0', 1.3); Stimme.ruf('baeda', true); for (let i = 0; i < 9; i++) teil({ art: 'blase', x: xs + zufall(-20, 20), y: y + zufall(5, 45), vx: zufall(-20, 20), vy: zufall(30, 80), r: zufall(1.500, 4.500), f: '#fff', w: 0, lang: 1.300 }); } else if (S.kombi !== 5 && !navi) Stimme.ruf('k' + Math.min(8, S.kombi), S.kombi < 5); }
     S.stopp = Math.max(S.stopp, .05 + Math.min(S.kombi, 6) * .008); S.zoom = Math.max(S.zoom, .025 + Math.min(S.kombi, 6) * .008); ring(xs, y, S.rausch > 0 ? '#ff8ad0' : GELB, 1 + Math.min(S.kombi, 6) * .15); Ton.zisch();
     herzen(xs, y + ART[a.art].h * .6, 5 + S.kombi);
     if (a.art === 'maja' && S.leben < 3) { S.leben++; Ton.herz(); wort('+1 Leben', xs, y + 62, 24, TINTE); }
@@ -237,7 +263,8 @@ function landen() {
   if (S.lage.r > .62) { Ton.knarz(); if (S.lage.r > .85 && !a.express) { wort('Um ein Haar!', xs, y + 50, 24, TINTE, 1.2); Stimme.ruf('knapp'); } if (!S.gesagt.schief) { S.gesagt.schief = 1; sagen(`Der Turm wird schief. Setz die nächste Katze weiter nach ${S.lage.c > 0 ? 'links' : 'rechts'}, da wo die Blase ist.`, 5); } }
   if (S.hoehe >= 670 && S.hoehe < 680) Meme.bald('sechssieben'); if (S.anzahl === 14 && !S.gesagt.lang) { S.gesagt.lang = 1; Meme.bald('lang', {}, true); } if (S.kombi === 3 && !a.express) Meme.bald('oiia'); if (S.hoehe > 780 && !S.gesagt.wow) { S.gesagt.wow = 1; Meme.bald('wow'); } if (S.anzahl > 6 && Math.random() < .05) Meme.bald('zoomies'); if (S.kombi === 5) Meme.bald('einfach'); else if (a.art === 'maja' && !a.kost && !S.gesagt.statik && Math.random() < .6) { S.gesagt.statik = 1; Meme.bald('haltstop'); } else if (S.hoehe > 380 && !S.gesagt.pov && Math.random() < .5) { S.gesagt.pov = 1; Meme.bald('gesamt'); }
   if (S.hoehe > 830 && !S.vogelAb) { S.vogelAb = S.zeit; }
-  spaeter(a.express ? .08 : S.hoehe >= S.station * 500 ? .9 : .12, naechste);
+  if (S.zwilling && !a.express) { S.zwilling--; S.doppel = { art: a.art, kost: a.kost, flip: !a.flip, x: xs }; }
+  spaeter(a.express || S.doppel ? .08 : S.hoehe >= S.station * 500 ? .9 : .12, naechste);
 }
 function ueberholt() {
   const ich = Liste.schluessel(S.name); let neu = null, erster = spitze();
@@ -438,6 +465,8 @@ function schritt(dt) {
   S.worte = S.worte.filter(w => T - w.t0 < w.lang);
   S.ruck *= Math.exp(-13 * dt); for (const r of S.ringe) r.t += dt; S.ringe = S.ringe.filter(r => r.t < .6);
   if (S.rausch > 0 && !RUHIG.matches && Math.random() < dt * 12) teil({ art: 'blatt', x: zufall(-75, 75), y: F.kam + 110, vx: zufall(-20, 20), vy: -40, g: 20, l: .3, r: zufall(3, 5), f: '#46a072', w: zufall(-5, 5), lang: 4 });
+  if (S.goldig && S.bild === 'spiel' && !RUHIG.matches && Math.random() < dt * 14) teil({ art: 'stern', x: zufall(-75, 75), y: F.kam + 115, vx: zufall(-8, 8), vy: -45, g: 40, l: .2, r: zufall(2, 4.200), f: Math.random() < .6 ? GELB : '#fff3b0', w: zufall(-4, 4), lang: 3.500 });
+  if (S.stramm) strammSchritt(dt);
   notSchritt(dt); if (S.bild === 'wunder') { wunderSchritt(dt); return; }
   if (S.bild === 'spiel') F.kam += (oben() - F.kam) * (1 - Math.exp(-7.500 * dt));
   else if (S.bild === 'kippt') kippSchritt(dt);
@@ -468,6 +497,7 @@ function malen() {
   if (S.fall) sticker(S.fall.art, 'gross', X(S.fall.x), Y(S.fall.y), { kost: S.fall.kost, dreh: S.fall.dreh, flip: S.fall.flip, sy: 1.050, sx: .97, f: S.fall.mini ? .5 : 1, gold: S.fall.gold });
   notMalen(T);
   if (S.stoer && S.stoer.art === 'laser') stoerMalen(T);
+  if (S.stramm) strammMalen(T); if (S.navi && S.bild === 'spiel') naviMalen(T);
   if (S.bild === 'spiel') kran();
   for (const w of S.weg) schirmkatze(w);
   sabMalen(T); if (S.krone) ding('krone', X(S.krone.x), Y(S.krone.y), S.krone.s * 1.05, S.krone.dreh);
@@ -532,7 +562,7 @@ function stoerMalen(T) {
 }
 /* Kleine Marken rechts: was gerade hilft */
 function marken() {
-  const l = []; if (S.ruhig) l.push(`Wackelschutz: ${S.ruhig}`); if (S.sab) l.push(`${Station.SAB[S.sab.art][0]}: ${S.sab.n}`); if (S.rausch > 0) l.push(`Rausch: ${S.rausch}`); if (S.kleber) l.push(`Klebepfoten: ${S.kleber}`); if (S.langsam) l.push(`Zeitlupe: ${S.langsam}`); let y = V.oben + 84; const r = V.W - (V.W >= 980 ? 332 : 10);
+  const l = []; if (S.ruhig) l.push(`Wackelschutz: ${S.ruhig}`); if (S.sab) l.push(`${Station.SAB[S.sab.art][0]}: ${S.sab.n}`); if (S.rausch > 0) l.push(`Rausch: ${S.rausch}`); if (S.kleber) l.push(`Klebepfoten: ${S.kleber}`); if (S.langsam) l.push(`Zeitlupe: ${S.langsam}`); if (S.zwilling) l.push(`Zwillinge: ${S.zwilling}`); if (S.goldig) l.push(`Goldrausch: ${S.goldig}`); if (S.navi) l.push(`Katzen-Navi: ${S.navi}`); let y = V.oben + 84; const r = V.W - (V.W >= 980 ? 332 : 10);
   for (const t of l) { c.font = `800 14px ${KLEIN}`; const b = c.measureText(t).width + 20; c.fillStyle = 'rgba(13,43,51,.28)'; kasten(r - b, y - 11, b, 28, 9); c.fill(); c.fillStyle = PAPIER; kasten(r - b, y - 14, b, 28, 9); c.fill(); text(t, r - b / 2, y + .5, 14, TINTE, { klein: 1, fett: 800 }); y += 34; }
 }
 function herz(r) { c.beginPath(); c.moveTo(0, r * .9); c.bezierCurveTo(-r * 1.500, -r * .1, -r * .8, -r * 1.200, 0, -r * .4); c.bezierCurveTo(r * .8, -r * 1.200, r * 1.500, -r * .1, 0, r * .9); c.fill(); }
@@ -541,7 +571,7 @@ function turmMalen(T) {
   let y = 0; const k = F.k, p = S.turm.map((q, i) => { const v = [X(anzeigeX(i)), Y(y)]; y += ART[q.art].h * q.fd * (1 + q.s); return v; });
   for (let i = S.turm.length - 1; i >= 0; i--) {           // von oben nach unten: Köpfe liegen vor der Katze darüber
     const q = S.turm[i], [x, yy] = p[i]; if (yy < -20 * k || yy > V.H + 75 * k * q.fd) continue;
-    const augen = S.rausch > 0 ? ((i + Math.floor(T * 3)) % 3 ? 'gross' : 'zu') : q.froh > T ? 'zu' : (S.wackel > .1 && i > S.lage.j) || (S.stoer && S.stoer.t > .5) ? 'gross' : (T + q.saat) % 3.9 < .13 ? 'zu' : 'base';
+    const augen = S.rausch > 0 ? ((i + Math.floor(T * 3)) % 3 ? 'gross' : 'zu') : q.froh > T ? 'zu' : (S.wackel > .1 && i > S.lage.j) || (S.stoer && S.stoer.t > .5) || (S.stramm && S.stramm.t > .4) ? 'gross' : (T + q.saat) % 3.9 < .13 ? 'zu' : 'base';
     if (q.riese) { riesin(x, yy, q); continue; }
     sticker(q.art, augen, x, yy, { kost: q.kost, gold: S.rekord || q.gold, mund: i === S.turm.length - 1 && Stimme.wer === 'oben' ? Stimme.mund() : 0, f: q.fd, dreh: q.dreh + (S.wackel && i > S.lage.j ? Math.sin(T * 7.500 - .3) * S.wackel * .025 : 0), flip: q.flip, sy: 1 + q.s + wipp * (i % 2 ? 1 : -.6), sx: 1 - q.s * .6 - wipp * .4, saat: q.saat }); if (q.tape) band(q, x, yy, i);
   }
@@ -666,7 +696,7 @@ function ende() {
   if (Liste.darf === false && u.startsWith('Neuer Rekord')) u = `Damit hättest du den Rekord geknackt! ${hoch}`;
   if (koenig && koenig.id !== ich && !geknackt && S.anzahl > 0 && Liste.zustand === 'live') { Liste.angriff(koenig); const n = koenig.abgewehrt + 1; u += ` Damit hat ${koenig.name} ${n === 1 ? 'den ersten Angriff' : n + ' Angriffe'} abgewehrt.`; }
   if (geknackt && !S.krone && S.turm.length + S.boden.length) S.krone = { t: 0, x: 0, y: 130, sx: 0, sy: 130, dreh: 0, s: .5 };
-  const fuerHoehe = Math.floor(cm / 50), fuerRekord = geknackt && cm >= 100 ? 25 : 0, alle = S.sticks + fuerHoehe + fuerRekord; if (alle) Konto.plus(S.name, alle); $('ausbeute').hidden = false; $('ausbeute1').innerHTML = Laden.STICK; $('ausbeute1').append(`+${alle.toLocaleString('de-DE')} Katzensticks`); $('ausbeute2').textContent = `Du hast jetzt ${Konto.stand(S.name).toLocaleString('de-DE')}.${geknackt && cm >= 100 ? ' Mach was aus den dreien!' : ''}`; $('zumladen2').textContent = geknackt && cm >= 100 ? 'Einkleiden' : 'Zum Laden'; $('zumladen2').dataset.r = geknackt && cm >= 100 ? 'thron' : '';
+  const fuerHoehe = Math.floor(cm / 50), fuerRekord = geknackt && cm >= 100 ? 25 : 0, alle = S.sticks + fuerHoehe + fuerRekord; if (alle) Konto.plus(S.name, alle); $('ausbeute').hidden = false; $('ausbeute1').innerHTML = Laden.STICK; $('ausbeute1').append(`+${alle.toLocaleString('de-DE')} Katzensticks`); $('ausbeute2').textContent = !Liste.merk.ladenErklaert ? `${Konto.stand(S.name).toLocaleString('de-DE')} Sticks sind unter „${S.name}“ gespeichert. Kleide damit deine Katzen ein!` : `Du hast jetzt ${Konto.stand(S.name).toLocaleString('de-DE')}.${geknackt && cm >= 100 ? ' Mach was aus den dreien!' : ''}`; $('zumladen2').textContent = geknackt && cm >= 100 ? 'Einkleiden' : 'Zum Laden'; $('zumladen2').dataset.r = geknackt && cm >= 100 ? 'thron' : '';
   $('urteil').textContent = u.trim(); $('gespeichert').textContent = ''; bild('ende'); auszug(); const ehre = geknackt && cm >= 100; $('endthron').hidden = !ehre; $('auszug').hidden = ehre; if (ehre) { setze($('endname'), `Es lebe ${S.name}!`); Laden.standbild($('endbild'), ich, true); } einstellen();
   if (cm > 0) { $('gespeichert').textContent = 'Wird gespeichert …'; Liste.speichern({ name: S.name, cm, katzen: S.anzahl, genau: S.genau, am: Date.now() }).then(a => { $('gespeichert').textContent = { geteilt: 'Eingetragen. Alle Mitspieler sehen deinen Turm.', schonda: `Dein Bestwert bleibt bei ${meter(Math.max(alt, cm))}.`, nurlesen: 'Dein Turm zählt nur auf diesem Gerät: Eintragen können sich eingeladene Mitspieler.', lokal: 'Gespeichert auf diesem Gerät. Die gemeinsame Liste ist hier nicht erreichbar.', fehler: 'Gerade keine Verbindung zur Liste. Dein Turm wird beim nächsten Öffnen nachgetragen.' }[a]; if (a === 'geteilt' && geknackt && S.bild === 'ende') { const t = spitze(); if (t && t.id === ich) { Liste.merk.thron = { id: t.id, name: t.name, cm: t.cm }; Liste.sichern(); $('spruchfeld').value = ''; $('spruchform').hidden = false; $('spruchform').dataset.cm = t.cm; } } anzeigen(); }); }
   $('nochmal').focus({ preventScroll: true });

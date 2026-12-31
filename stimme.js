@@ -3,7 +3,7 @@
    Zu jeder Aufnahme einer Katze gehört in stimmen/lippen.js die Mundform je 40 ms, berechnet aus den Lauten des Satzes. */
 const Stimme = (() => {
   const roh = new Map(), klang = new Map(); let aus = null, mess = null, daten = null, lauf = 0, danach = null, quelle = null, wer = '', datei = '', bis = 0, offen = 0, breit = .5, nicken = 0, blind = 0, beginn = 0, zuletzt = 0, mundbild = { o: 0, b: .5, n: 0 };
-  const KERN = 'was1 was2 gegen stapelt schwerkraft herausforderer k1 k2 k3 k4 k6 m5 m10 ruediger1 ruediger2 erlauben erlauben_strunz bruder1_avi bruder1_kaya bruder2_avi bruder2_kaya kante2_avi kante2_kaya los_avi los_kaya los_maja losmit2 moment panik1 panik2 panik3 raus1 raus2 kran1 kran2 komisch1 komisch2 komisch3 frage spiel richtig falsch boost waehle joker supermaja panzertape gerettet retten1 retten2 tape_avi tape_kaya tape_maja sabotage noe haeh'.split(' ');
+  const KERN = 'was1 was2 gegen stapelt schwerkraft herausforderer k1 k2 k3 k4 k6 m5 m10 ruediger1 ruediger2 erlauben erlauben_strunz bruder1_avi bruder1_kaya bruder2_avi bruder2_kaya kante2_avi kante2_kaya los_avi los_kaya los_maja losmit2 moment panik1 panik2 panik3 raus1 raus2 kran1 kran2 komisch1 komisch2 komisch3 frage spiel richtig falsch waehle joker supermaja panzertape gerettet retten1 retten2 tape_avi tape_kaya tape_maja sabotage noe haeh'.split(' ');
   const ZEICHEN = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
   const holen = n => { if (!roh.has(n)) roh.set(n, fetch(`stimmen/${n}.mp3`).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).catch(() => { roh.delete(n); return null; })); return roh.get(n); };
   async function bereit(n) {
