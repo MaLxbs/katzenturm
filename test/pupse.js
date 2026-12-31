@@ -1,5 +1,5 @@
 'use strict';
-/* Die Pupse: jeder wird frisch ausgerechnet, darum klingt keiner genau wie der andere. Eine flatternde Pulsfolge läuft durch drei Resonanzen,
+/* Die Pupse: echte Aufnahmen, je Katze höher oder tiefer. Dazu ein Ersatz, der frisch ausgerechnet wird, solange die Aufnahmen noch laden. Eine flatternde Pulsfolge läuft durch drei Resonanzen,
    dazu Luft und bei Bedarf Blasen. Werte: d Dauer, f Tonhöhe über die Zeit, zitt Unruhe der Tonhöhe, flat [Hertz, Tiefe] Knattern,
    res Klangfarbe, luft Zischen, nass Blubbern, tor Pausen dazwischen */
 const Pupse = (() => {
@@ -65,16 +65,36 @@ const Pupse = (() => {
     while (sum < voll) { if (!r.length) { r = [...TEILE]; for (let i = r.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [r[i], r[j]] = [r[j], r[i]]; } } const y = rechnen(r.pop(), hoch * (.9 + Math.random() * .25)); l.push(y); sum += y.length - 900; } l.push(schluss);
     const x = new Float32Array(l.reduce((a, y) => a + y.length - 900, 900)); let p = 0; for (const y of l) { for (let i = 0; i < y.length; i++) x[p + i] = Math.max(-.95, Math.min(.95, x[p + i] + y[i])); p += y.length - 900; } return x;
   }
-  /* Pupse laufen an der Musik und am Begrenzer vorbei direkt zum Lautsprecher; der Rest macht solange Platz */
-  function spielen(x, laut = 1, wann = 0, tief = .42) { if (!Ton.wach()) return; const ac = Ton.ac, b = ac.createBuffer(1, x.length, SR), q = ac.createBufferSource(), g = ac.createGain(); b.getChannelData(0).set(x); q.buffer = b; g.gain.value = laut; q.connect(g); g.connect(ac.destination); q.start(ac.currentTime + wann); if (tief < 1) Ton.platz(Math.min(.8, x.length / SR), tief, wann); return g; }
-  let beutel = []; const HOCH = { avi: .78, kaya: 1.05, maja: 1.6 };
-  /* reihum aus dem Beutel, damit sich nichts sofort wiederholt; liefert den Namen des Werks */
-  function eins(art = 'kaya', laut = 1) { if (!beutel.length) { beutel = ARTEN.map((_, i) => i); for (let i = beutel.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [beutel[i], beutel[j]] = [beutel[j], beutel[i]]; } } const a = ARTEN[beutel.pop()]; if (Ton.an) spielen(rechnen(a, HOCH[art] || 1), laut); return a.n; }
-  const kar = art => HOCH[art] ** .6; let vorrat = null;
-  return { ARTEN, KARACHO, GRUMMEL, SR, rechnen, strecke, eins,
-    /* Bauchgrummeln, und zwei Vorboten rutschen schon heraus; nebenbei wird der große Pups ausgerechnet, damit er ohne Ruckler kommt */
-    grummel(art, dauer = 2.100) { vorrat = null; if (!Ton.an) return; spielen(rechnen(GRUMMEL, kar(art)), 1, 0, .7); for (const [w, h] of [[.2, 1.5], [.44, 2]]) spielen(rechnen({ d: .1, f: [150, 230], zitt: .03, flat: [0, 0], res: [700, 1500], luft: .1, laut: .7 }, h * .8), .9, w, 1); setTimeout(() => { vorrat = strecke(kar(art), dauer); }, 60); },
-    /* Vollgas: Der Knall gehört ihm allein, danach darf die Ansagerin drüber reden */
-    karacho(art, dauer = 2.100) { if (!Ton.an) return; const x = vorrat || strecke(kar(art), dauer); vorrat = null; const g = spielen(x, 1, 0, .22); if (!g) return; const t = Ton.ac.currentTime; g.gain.setValueAtTime(1, t); g.gain.setValueAtTime(1, t + .85); g.gain.linearRampToValueAtTime(.78, t + 1); g.gain.setValueAtTime(.78, t + 2.200); g.gain.linearRampToValueAtTime(1, t + 2.500); Musik.platz(dauer + .3, .4); },
-    nachzuegler(art) { if (Ton.an) spielen(rechnen(ARTEN[7], HOCH[art]), .8); } };
+  /* Echte Aufnahmen (frei, CC0, Herkunft in pupse/QUELLEN.md). Bis sie geladen sind, springen die ausgerechneten ein. */
+  const NAMEN = ['Der Klassiker!', 'Erst ganz leise …', 'Moped!', 'Oh. Nass.', 'Trööööt!', 'Pup-pup-pup!', 'Tropft noch nach …', 'Türscharnier!', 'Luft raus …', 'Hoppla!', 'Pup?', 'Rums!', 'Kettensäge!', 'Pfrt … prrrrt!', 'Zack, zack, zack!', 'Einer geht noch!', 'Nachschlag!', 'Quak quak!', 'Ratsch!', 'Presslufthammer!', 'Blubb-blubb!', 'Töff töff töff!', 'Erdbeben!', 'Kaffee ist fertig!', 'Bohneneintopf!'],
+    KURZ = ['k0', 'k1', 'k2', 'k3'], LANG = ['l0', 'l1'], nr = i => 'p' + String(i).padStart(2, '0'), da = {}; let holt = false;
+  async function holen(n) {
+    try { const r = await fetch(`pupse/${n}.mp3`); if (!r.ok) return; const roh = await r.arrayBuffer(), b = await new Promise((ok, nein) => { const q = Ton.ac.decodeAudioData(roh, ok, nein); if (q && q.catch) q.catch(nein); });
+      /* manche Browser lassen am Anfang ein paar Hundertstel Stille stehen */
+      const x = b.getChannelData(0); let i = 0; while (i < x.length && Math.abs(x[i]) < .015) i++; da[n] = { b, ab: i < x.length ? Math.max(0, i / b.sampleRate - .003) : 0 }; } catch { /* dann eben gerechnet */ }
+  }
+  async function laden() { if (holt || !Ton.wach()) return; holt = true; const l = ['oh', ...KURZ, ...NAMEN.map((_, i) => nr(i)), ...LANG]; await Promise.all([0, 1, 2, 3].map(async () => { while (l.length) await holen(l.shift()); })); }
+  /* Pupse laufen an der Musik und am Begrenzer vorbei direkt zum Lautsprecher; der Rest macht solange Platz. x: Name einer Aufnahme oder gerechnete Werte */
+  function spielen(x, laut = 1, wann = 0, tief = .42, tempo = 1) {
+    if (!Ton.wach()) return; const ac = Ton.ac, q = ac.createBufferSource(), g = ac.createGain(), auf = typeof x === 'string' && da[x]; let ab = 0; if (auf) { q.buffer = auf.b; ab = auf.ab; q.playbackRate.value = tempo; } else { const b = q.buffer = ac.createBuffer(1, x.length, SR); b.getChannelData(0).set(x); }
+    g.gain.value = laut; q.connect(g); g.connect(ac.destination); q.start(ac.currentTime + wann, ab); if (tief < 1) Ton.platz(Math.min(.8, (q.buffer.duration - ab) / tempo), tief, wann); return g;
+  }
+  const HOCH = { avi: .78, kaya: 1.05, maja: 1.6 }, TEMPO = { avi: .87, kaya: 1, maja: 1.32 }, beutel = {}, leiern = () => .95 + Math.random() * .1;
+  /* reihum aus dem Beutel, damit sich nichts sofort wiederholt */
+  function ziehen(was, l) { let t = beutel[was]; if (!t || !t.length) { t = beutel[was] = [...l]; for (let i = t.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [t[i], t[j]] = [t[j], t[i]]; } } return t.pop(); }
+  /* liefert den Namen des Werks */
+  function eins(art = 'kaya', laut = 1) {
+    const l = NAMEN.map((_, i) => i).filter(i => da[nr(i)]); if (l.length > 5) { const i = ziehen('echt' + l.length, l); if (Ton.an) spielen(nr(i), laut, 0, .42, TEMPO[art] * leiern()); return NAMEN[i]; }
+    const a = ziehen('gerechnet', ARTEN); if (Ton.an) spielen(rechnen(a, HOCH[art] || 1), laut); return a.n;
+  }
+  const kar = art => HOCH[art] ** .6, NACH = [10, 11, 16]; let vorrat = null;
+  return { ARTEN, KARACHO, GRUMMEL, SR, NAMEN, da, laden, rechnen, strecke, eins,
+    /* Bauchgrummeln, und zwei Vorboten rutschen schon heraus */
+    grummel(art, dauer = 2.100) { vorrat = null; if (!Ton.an) return; if (da.oh) spielen('oh', 1, 0, .6, TEMPO[art] ** .4); else spielen(rechnen(GRUMMEL, kar(art)), 1, 0, .7); if (!(dauer > 3 ? LANG : KURZ).some(n => da[n])) setTimeout(() => { vorrat = strecke(kar(art), dauer); }, 60); },
+    /* Vollgas: Der Knall gehört ihm allein, danach darf die Ansagerin drüber reden, und das Nachtröpfeln läuft unter dem „Ahhh“ weiter */
+    karacho(art, dauer = 2.100) {
+      if (!Ton.an) return; const l = (dauer > 3 ? LANG : KURZ).filter(n => da[n]), g = l.length ? spielen(ziehen('kar' + dauer + l.length, l), 1, 0, .22, TEMPO[art] ** .5) : spielen(vorrat || strecke(kar(art), dauer), 1, 0, .22); vorrat = null; if (!g) return;
+      const t = Ton.ac.currentTime; g.gain.setValueAtTime(1, t + .85); g.gain.linearRampToValueAtTime(.8, t + 1); g.gain.setValueAtTime(.8, t + 2); g.gain.linearRampToValueAtTime(dauer > 3 ? 1 : .7, t + 2.200); g.gain.setValueAtTime(dauer > 3 ? 1 : .7, t + dauer); g.gain.linearRampToValueAtTime(.55, t + dauer + .2); Musik.platz(dauer + .3, .4);
+    },
+    nachzuegler(art) { const l = NACH.filter(i => da[nr(i)]); if (!l.length) { if (Ton.an) spielen(rechnen(ARTEN[7], HOCH[art]), .8); return 'Pup?'; } const i = ziehen('nach' + l.length, l); if (Ton.an) spielen(nr(i), .85, 0, .42, TEMPO[art] * leiern()); return NAMEN[i]; } };
 })();

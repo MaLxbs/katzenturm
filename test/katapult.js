@@ -39,6 +39,7 @@ const Katapult = (() => {
 
   /* =============== Ablauf =============== */
   function start() {
+    Pupse.laden();
     const r = ['avi', 'kaya', 'maja']; for (let i = 2; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [r[i], r[j]] = [r[j], r[i]]; }
     const w = S.runde > 1 && Math.random() < .55 ? wahl(Object.keys(WETTER)) : ''; K = { ph: 'zielen', nr: 0, reihe: r, fluege: [], summe: 0, zaehl: {}, boost: [], sab: '', wetter: w, dinge: [], t: 0, spur: [], flaggen: [], perfekt: 0, saft: 0, mi: 0, klecks: [], spuren: [], krater: [], funde: [], doppelt: stat().tag !== new Date().toDateString(), rang: null }; F.kx = 12; F.kam = 0; vorbereiten(true);
   }
@@ -109,7 +110,7 @@ const Katapult = (() => {
     q.vx += (760 - q.vx) * dt * 4; q.vy = Math.sin(r.t * 7) * 70 + (q.y < 70 ? 110 : q.y > 240 ? -70 : 12); q.x += q.vx * dt; q.y = Math.max(8, q.y + q.vy * dt); const z = gerade + 1.250 + Math.sin(r.t * 23) * .09; q.dreh += (z - q.dreh) * dt * 9; S.ruck = Math.max(S.ruck, 3.500);
     for (let i = 0; i < 2; i++) if (Math.random() < dt * 75) o.teil({ art: Math.random() < .55 ? 'fell' : 'tropfen', x: q.x - 22 * q.f0, y: q.y + zufall(6, 22), vx: zufall(-330, -90) + q.vx * .25, vy: zufall(-150, 70), g: 260, l: 1.100, r: zufall(2.500, 7), f: wahl(BRAUN), w: 0, lang: zufall(.5, 1.100) });
     r.k -= dt; if (r.k <= 0) { r.k = .24; K.klecks.push({ x: zufall(.05, .95) * V.W, y: V.oben + zufall(.05, .8) * (V.H - V.oben), r: zufall(13, 40), t: 0, s: Math.floor(zufall(0, 99)), f: wahl(BRAUN) }); }
-    if (r.t > .62 + r.dauer) { K.kar = null; q.vy = 245; q.vx = 600; q.gross = 0; q.vd = 4; Ton.plopp(); o.wort('Ahhh …', q.x, q.y + 80, 34, '#46a072', 1.300); Stimme.still(); ruf('ahh_' + q.art, true, 'flug'); o.spaeter(1.400, () => { if (K && K.q === q && K.ph === 'flug' && !K.kar) { Pupse.nachzuegler(q.art); o.wort('Pup?', q.x - 10, q.y - 24, 23, '#6b4a1a', .9); } }); }
+    if (r.t > .62 + r.dauer) { K.kar = null; q.vy = 245; q.vx = 600; q.gross = 0; q.vd = 4; Ton.plopp(); o.wort('Ahhh …', q.x, q.y + 80, 34, '#46a072', 1.300); Stimme.still(); ruf('ahh_' + q.art, true, 'flug'); o.spaeter(1.400, () => { if (K && K.q === q && K.ph === 'flug' && !K.kar) { o.wort(Pupse.nachzuegler(q.art), q.x - 10, q.y - 24, 23, '#6b4a1a', .9); } }); }
   }
   /* Kletterstange: herumwirbeln und im richtigen Moment loslassen */
   function wirbeln(dt) { const h = K.halt, q = K.q; h.t += dt; h.w += (6.500 + h.t * 3.200) * dt; if (Math.floor(h.w / 6.283) > h.n) { h.n++; Ton.zisch(); } h.y = Math.min(118, h.y + 24 * dt); q.x = h.d.x + Math.sin(h.w) * 25; q.y += (h.y - q.y) * dt * 7; q.dreh = Math.round(q.dreh / 6.2832) * 6.2832 + Math.sin(h.w) * .5; h.a = .18 + (.5 - .5 * Math.cos(h.t * 4.300)) * 1.200; if (h.t > 2.900) absprung(); }
