@@ -8,6 +8,7 @@ const Musik = (() => {
     turm: { name: 'Stapel, stapel, Katzenturm', takt: 120, l: 64, ref: 32, sp: ['basis', 'voll', 'gesang'] },
     /* Aufbau: 0-8 gepfiffen fürs Zielen, 8-16 Refrain, 16-24 Strophe, 24-32 Refrain mit anderem Text. drop: Einsätze, in die der Abschuss springt */
     flug: { name: 'Einmal noch', takt: 130, l: takte(32, 130), ref: takte(8, 130), drop: [takte(8, 130), takte(24, 130)], sp: ['kata-a', 'kata-b', 'kata-g'], laut: 1.120, redet: .27 },
+    golf: { name: 'Eine Bahn noch', takt: 108, l: takte(32, 108), ref: takte(8, 108), sp: ['golf-a', 'golf-b', 'golf-g'], laut: 1.1, redet: .2 },
     menue: { name: 'Avi, Kaya, Maja', takt: 126, l: takte(24, 126), ref: 0, sp: ['menue-a', 'menue-b', 'menue-g'], laut: 1.12 },
     s1: { takt: 152, l: takte(16, 152), ref: 0, sp: ['bit-a', 'bit-b'], laut: .72 }, s2: { takt: 172, l: takte(24, 172), ref: 0, sp: ['surf-a', 'surf-b'], laut: .85 },
     s3: { takt: 134, l: takte(16, 134), ref: 0, sp: ['techno-a', 'techno-b'], laut: .85 }, s4: { takt: 112, l: takte(16, 112), ref: 0, sp: ['jazz-a', 'jazz-b'], laut: .85 },

@@ -167,7 +167,7 @@ function startbild() {
   $('name').value = S.name || Liste.merk.name || ''; bild('start'); anzeigen(); einstellen();
 }
 /* Musik und Kulisse: was im Laden gewählt wurde, sonst was zum Spiel passt */
-const stueck = () => Konto.extra(S.name || Liste.merk.name, 's') || (golf() ? 's4' : kat() ? 'flug' : 'turm');
+const stueck = () => Konto.extra(S.name || Liste.merk.name, 's') || (golf() ? 'golf' : kat() ? 'flug' : 'turm');
 /* Minigolf hat seine eigene Leinwand (golf.js); hier bleibt nur der Thronsaal davor */
 function golfen(liste) { neuerStand(); Musik.waehle(stueck()); Musik.an(1); Musik.leise(false); $('spruchform').hidden = true; bild('golf'); Golf.start(S.name, () => { startbild(); }, liste); }
 function losgehts() {
@@ -805,7 +805,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { pau
 new ResizeObserver(messen).observe($('spiel')); const blattwaechter = new ResizeObserver(einstellen); for (const id of ['start', 'ende', 'schild']) blattwaechter.observe($(id));
 
 /* =============== Menü: beide Spiele mit ihren Rekordhaltern =============== */
-function spielWaehlen(sp) { $('menue').classList.remove('vorhang'); Liste.spiel = sp; history.replaceState(null, '', location.pathname + location.search + (sp === 'katapult' ? '#katapult' : sp === 'golf' ? '#minigolf' : '')); startbild(); if (sp === 'katapult') Musik.laden('flug'); }
+function spielWaehlen(sp) { $('menue').classList.remove('vorhang'); Liste.spiel = sp; history.replaceState(null, '', location.pathname + location.search + (sp === 'katapult' ? '#katapult' : sp === 'golf' ? '#minigolf' : '')); startbild(); if (sp === 'katapult') Musik.laden('flug'); if (sp === 'golf') Musik.laden('golf'); }
 /* Beim allerersten Mal ist der Vorhang zu: Erst nach einem Tippen darf der Browser Musik machen */
 const menuemusik = () => { Musik.waehle('menue'); if (Ton.ac && Ton.an) Musik.an(3); };
 function menueZeigen() { S.hof = null; bild('menue'); menuemusik(); history.replaceState(null, '', location.pathname + location.search); menueFuellen(); }

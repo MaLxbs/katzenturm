@@ -91,29 +91,33 @@ const Liste = (() => {
   }
   /* ---- Minigolf: je Bahn und Spieler ein Eintrag (cm = 8 minus Schläge, die Datenbank lässt nur Verbesserungen zu), dazu Strichlisten für den Durchschnitt ---- */
   const zwei = n => String(n).padStart(2, '0');
+  const plan = nr => BAHNEN.find(b => b.nr === nr) || {}, maxS = nr => plan(nr).max || 7;
+  /* Punkte: Wer den möglichen Bestwert schafft, bekommt 7, jeder Schlag mehr kostet einen, mindestens bleibt einer */
+  const pkt = (nr, s) => Math.max(1, 7 - Math.max(0, s - (plan(nr).best || 1)));
   function bahnenLesen(r) {
-    bahnen = {}; for (const [k, v] of Object.entries(r)) { if (!k.startsWith(BAHN) || !v) continue; const nr = Number(k.slice(BAHN.length, BAHN.length + 2)), s = 8 - Math.round(Number(v.cm)), name = sauber(v.name); if (!nr || !name || !(s >= 1 && s <= 7)) continue; (bahnen[nr] = bahnen[nr] || []).push({ id: schluessel(name), name, schlaege: s, versuch: Math.max(1, Math.round(Number(v.katzen)) || 1), am: Number(v.am) || 0 }); }
-    versuche = {}; for (const [k, n] of Object.entries(angriffe)) { if (!k.startsWith(BAHN)) continue; const m = k.slice(BAHN.length).match(/^(\d\d)-([1-7])$/); if (m && Number(n) > 0) (versuche[Number(m[1])] = versuche[Number(m[1])] || {})[m[2]] = Math.floor(Number(n)); }
+    bahnen = {}; for (const [k, v] of Object.entries(r)) { if (!k.startsWith(BAHN) || !v) continue; const nr = Number(k.slice(BAHN.length, BAHN.length + 2)), s = maxS(nr) + 1 - Math.round(Number(v.cm)), name = sauber(v.name); if (!nr || !name || !(s >= 1 && s <= maxS(nr))) continue; (bahnen[nr] = bahnen[nr] || []).push({ id: schluessel(name), name, schlaege: s, versuch: Math.max(1, Math.round(Number(v.katzen)) || 1), am: Number(v.am) || 0 }); }
+    versuche = {}; for (const [k, n] of Object.entries(angriffe)) { if (!k.startsWith(BAHN)) continue; const m = k.slice(BAHN.length).match(/^(\d\d)-(\d{1,2})$/); if (m && Number(n) > 0) (versuche[Number(m[1])] = versuche[Number(m[1])] || {})[m[2]] = Math.floor(Number(n)); }
   }
   /* Rangliste, Durchschnitt und Hole-in-One-Quote einer Bahn; eigene, noch nicht geteilte Ergebnisse zählen schon mit */
   function bahn(nr) {
     const l = [...(bahnen[nr] || [])]; for (const id in merk.golf.b) { const e = merk.golf.b[id][nr]; if (!e) continue; const da = l.find(z => z.id === id); if (!da) { if (zustand !== 'live' || merk.golf.bo[nr + '|' + id]) l.push({ id, name: e.name, schlaege: e.s, versuch: e.v, am: e.am }); } else if (e.s < da.schlaege && merk.golf.bo[nr + '|' + id]) Object.assign(da, { schlaege: e.s, versuch: e.v, am: e.am }); }
     l.sort((a, b) => a.schlaege - b.schlaege || a.am - b.am); const v = { ...(versuche[nr] || {}) }; for (const [n, s] of merk.golf.vo) if (n === nr) v[s] = (v[s] || 0) + 1; let n = 0, sum = 0; for (const s in v) { n += v[s]; sum += v[s] * s; }
-    return { rang: l, n, schnitt: n ? sum / n : 0, hio: n ? (v[1] || 0) / n : 0 };
+    let top = 0; const ziel = l.length ? l[0].schlaege : 0; for (const s in v) if (Number(s) <= ziel) top += v[s];      // Anteil aller Runden, die den aktuellen Bestwert schaffen
+     return { rang: l, n, schnitt: n ? sum / n : 0, quote: n ? top / n : 0 };
   }
-  const bahnBest = (nr, id) => { const z = bahn(nr).rang.find(x => x.id === id), e = merk.golf.b[id] && merk.golf.b[id][nr]; return Math.min(z ? z.schlaege : 9, e && zustand !== 'live' ? e.s : 9); };
-  const punkte = id => { let p = 0; for (const b of BAHNEN) { const s = bahnBest(b.nr, id); if (s < 9) p += 8 - s; } return p; };
-  const gespielt = id => BAHNEN.filter(b => bahnBest(b.nr, id) < 9).length;
+  const bahnBest = (nr, id) => { const z = bahn(nr).rang.find(x => x.id === id), e = merk.golf.b[id] && merk.golf.b[id][nr]; return Math.min(z ? z.schlaege : 99, e && zustand !== 'live' ? e.s : 99); };
+  const punkte = id => { let p = 0; for (const b of BAHNEN) { const s = bahnBest(b.nr, id); if (s < 99) p += pkt(b.nr, s); } return p; };
+  const gespielt = (id, l = BAHNEN) => l.filter(b => bahnBest(b.nr, id) < 99).length;
   /* Gesamtpunkte aus den Bestwerten aller Bahnen; steigt nur */
   async function gesamt(id) { const b = merk.golf.b[id], name = b && (Object.values(b)[0] || {}).name, p = punkte(id), da = fern.golf.find(z => z.id === id); if (name && p > (da ? da.cm : 0)) await speichern({ name, cm: p, katzen: Math.max(1, Math.ceil(p / 100)), am: Date.now() }, 'golf'); }
   async function bahnNachtragen() { while (sendet) await sendet; sendet = bahnSenden(); try { await sendet; } finally { sendet = null; } }
   async function bahnSenden() {
-    const g = merk.golf; for (const k of Object.keys(g.bo)) { const [nr, id] = k.split('|'), e = g.bo[k], da = (bahnen[nr] || []).find(z => z.id === id); if (da && da.schlaege <= e.s) { delete g.bo[k]; continue; } try { const r = await setz(`rekorde/${BAHN}${zwei(nr)}-${id}`, { name: e.name, cm: 8 - e.s, katzen: Math.min(1000, Math.max(1, e.v)), am: { '.sv': 'timestamp' } }); if (r.ok || r.status === 401) delete g.bo[k]; } catch { break; } }
+    const g = merk.golf; for (const k of Object.keys(g.bo)) { const [nr, id] = k.split('|'), e = g.bo[k], da = (bahnen[nr] || []).find(z => z.id === id); if (da && da.schlaege <= e.s) { delete g.bo[k]; continue; } try { const r = await setz(`rekorde/${BAHN}${zwei(nr)}-${id}`, { name: e.name, cm: maxS(Number(nr)) + 1 - e.s, katzen: Math.min(1000, Math.max(1, e.v)), am: { '.sv': 'timestamp' } }); if (r.ok || r.status === 401) delete g.bo[k]; } catch { break; } }
     while (g.vo.length) { const [nr, s] = g.vo[0]; try { const r = await setz(`angriffe/${BAHN}${zwei(nr)}-${s}`, { '.sv': { increment: 1 } }); if (!r.ok && r.status !== 401) break; g.vo.shift(); } catch { break; } } sichern();
   }
   /* Eine Bahn ist fertig: Strichliste, eigener Bestwert, Gesamtpunkte. Ohne Netz bleibt alles vorgemerkt. */
-  async function bahnFertig(nr, name, s, versuch) {
-    const id = schluessel(name), g = merk.golf, mein = g.b[id] = g.b[id] || {}, vorher = bahnBest(nr, id); g.vo.push([nr, s]); if (g.vo.length > 200) g.vo.shift(); if (!mein[nr] || s < mein[nr].s) mein[nr] = { s, v: versuch, am: Date.now(), name }; if (s < vorher) g.bo[nr + '|' + id] = { s, v: versuch, name }; sichern(); melde();
+  async function bahnFertig(nr, name, s, versuch, drin = true) {
+    const id = schluessel(name), g = merk.golf, mein = g.b[id] = g.b[id] || {}, vorher = bahnBest(nr, id); g.vo.push([nr, s]); if (g.vo.length > 200) g.vo.shift(); if (drin && (!mein[nr] || s < mein[nr].s)) mein[nr] = { s, v: versuch, am: Date.now(), name }; if (drin && s < vorher) g.bo[nr + '|' + id] = { s, v: versuch, name }; sichern(); melde();
     if (zustand !== 'live') return; await bahnNachtragen(); try { await lesen(); } catch { return; } await gesamt(id);
   }
   async function holen() {
@@ -138,6 +142,6 @@ const Liste = (() => {
     TEST, KONTO, get spiel() { return spiel; }, set spiel(x) { spiel = x; }, get eigen() { return eigen(); },
     fern: { hol, flick }, get spieler() { return spieler; }, koenig, angriff, spruch, start, zeilen, speichern, sauber, schluessel, sichern, merk,
     bestwert: name => { const id = schluessel(name), f = fern[spiel].find(z => z.id === id), l = eigen().beste[id]; return zustand === 'live' ? (f ? f.cm : 0) : Math.max(f ? f.cm : 0, l ? l.cm : 0); },
-    get zustand() { return zustand; }, bahn, bahnBest, bahnFertig, punkte, gespielt, darf: true, darfOrdnen: false,
+    get zustand() { return zustand; }, bahn, bahnBest, pkt, bahnFertig, punkte, gespielt, darf: true, darfOrdnen: false,
   };
 })();

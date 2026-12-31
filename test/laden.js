@@ -107,7 +107,7 @@ const Laden = (() => {
     w.scrollTop = oben; const q = $('kasse'), id = probe || gezeigt, x = id && !['joker', 'thron', 'extra', 'golf'].includes(reiter) && Tracht.TEILE[id]; q.hidden = !x; if (x) { const t = el('span'); t.append(el('b', '', x.name), el('small', '', x.text)); q.replaceChildren(t); if (!probe) return; const b = el('button', 'kauf'); b.innerHTML = STICK; b.append(`${zahl(x.preis)} kaufen`); if (st < x.preis) { b.classList.add('teuer'); t.append(el('small', 'fehlt', `Dir fehlen noch ${zahl(x.preis - st)}.`)); } b.onclick = () => { if (!Konto.kaufe(name, probe)) return pleite(b); Konto.zieh(name, reiter, probe[0], probe); gezeigt = probe; probe = null; feier(); if (gezeigt === 'k1') sagt(11, 'Oh. Der Peter Fischhaut. Den hat hier noch nie jemand bezahlt.'); else if (Math.random() < .5) spruchVon(reiter); else sagt(9, 'Steht dir. Also … der Katze.'); neu(); }; q.append(b); }
   }
   /* ---- Extras: Kulissen mit bewegtem Bild, Musik mit Hörprobe ---- */
-  const eigenes = () => ({ turm: 'turm', katapult: 'flug', golf: 's4' })[Liste.spiel];
+  const eigenes = () => ({ turm: 'turm', katapult: 'flug', golf: 'golf' })[Liste.spiel];
   let schau = '', kaufwunsch = '', golfschau = { p: '', q: '' };
   /* ---- Minigolf: Schläger und Bälle, rein fürs Auge und fürs Ohr ---- */
   function golfregal(w, k, st) {
