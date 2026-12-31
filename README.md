@@ -1,12 +1,14 @@
-# Der Katzenturm
+# Katzenturm und Katzapult
 
-Browserspiel mit Avi, Kaya und Maja: https://malxbs.github.io/katzenturm/
+Zwei Browserspiele mit Avi, Kaya und Maja: https://malxbs.github.io/katzenturm/
 
 - `spiel.js` Regeln, Ablauf, Zeichnen, Oberfläche; `kulisse.js` gemalte Umgebung; `ton.js` Geräusche; `gaeste.js` Himmelsgäste, Lichter, Feuerwerk
 - `bestenliste.js` gemeinsame Bestenliste (Firebase); `laden.js` Katzensticks je Name und der Katzenladen; `tracht.js` alle Kleidungsstücke
 - `joker.js` Joker, Zeitlupe, Erklärkarte; `station.js` Fragen, Minispiele, Boosts und das Sabotage-Rad; `fragen.js` Fragenliste; `memes.js` Memes
 - `stimme.js` spielt die Aufnahmen aus `stimmen/` ab und bewegt den Mund nach `stimmen/lippen.js`; `musik.js` spielt das Lied aus `musik/`
+- `katapult.js` das zweite Spiel; `flugspiele.js` und `flugfragen.js` dessen Minispiele und Fragen; `welten.js` Kulissen; `album.js` Fundstücke; `regeln.js` Regelkarten
+- `pupse.js` spielt die Aufnahmen aus `pupse/` (alle CC0, siehe `pupse/QUELLEN.md`)
 - `firebase-regeln.json` gehört in Firebase unter Realtime Database, Regeln
 - Beim Ändern der Skripte die Nummer hinter `?v=` in `index.html` erhöhen, damit Handys die neue Fassung laden (die Startseite prüft das selbst)
 
-Die Stimmen sind künstlich erzeugt (Supertonic 3, MIT-Lizenz), auch der Gesang. Das Lied ist selbst komponiert.
+Die Stimmen sind künstlich erzeugt (Supertonic 3, MIT-Lizenz), auch der Gesang. Die Lieder sind selbst komponiert.
