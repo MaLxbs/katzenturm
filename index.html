@@ -121,7 +121,7 @@ button{cursor:pointer;touch-action:manipulation}
 #laden header{display:flex;align-items:center;gap:10px;padding:8px 12px 8px 16px;background:var(--gelb)}#laden h2{flex:1;margin:0;font:400 clamp(19px,6.4vw,27px)/1 var(--gross)}#laden h2 small{display:block;margin-top:2px;font:800 13px/1.2 Nunito,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #guthaben{display:flex;align-items:center;gap:5px;padding:5px 13px 5px 9px;border-radius:15px;background:var(--papier);font:400 25px/1.1 var(--gross)}#guthaben .stick{width:26px;height:26px}
 #ladenszene{display:block;width:100%;height:clamp(170px,30vh,270px);touch-action:manipulation}
-#reiter{display:grid;grid-template-columns:repeat(3,1fr) 1.7fr;gap:6px;padding:10px 12px 8px;background:#2c5a63}#reiter button{min-height:44px;padding:4px;border:0;border-radius:12px;background:rgba(255,253,248,.2);color:#fff;font:400 clamp(14px,4.4vw,18px)/1 var(--gross)}#reiter button[aria-pressed=true]{background:var(--gelb);color:var(--tinte)}#reiter button:last-child{background:#3b2f6f}#reiter button:last-child[aria-pressed=true]{background:#ff8ad0}
+#reiter{display:grid;grid-template-columns:repeat(3,1fr) 1.15fr 1.1fr;gap:6px;padding:10px 12px 8px;background:#2c5a63}#reiter button{min-height:44px;padding:4px;border:0;border-radius:12px;background:rgba(255,253,248,.2);color:#fff;font:400 clamp(14px,4.4vw,18px)/1 var(--gross)}#reiter button[aria-pressed=true]{background:var(--gelb);color:var(--tinte)}#reiter button:nth-child(4):not([aria-pressed=true]){background:#a8780a}#reiter button:last-child{background:#3b2f6f}#reiter button:last-child[aria-pressed=true]{background:#ff8ad0}
 #ware{overflow:auto;overscroll-behavior:contain;padding:12px}.teile{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px;align-content:start}
 .abteilung{grid-column:1/-1;margin:8px 2px 0;font:400 21px/1.1 var(--gross)}.abteilung:first-child{margin-top:0}
 .teil{display:grid;justify-items:center;align-content:start;gap:2px;min-height:136px;padding:6px 4px 9px;border:2.5px solid var(--linie);border-radius:16px;background:#fff}.teil canvas{width:66px;height:66px;margin:4px 0 2px}.teil b{font-size:14px;line-height:1.15;font-weight:900}.teil.da{border-color:#7cc46b}.teil.an{border-color:var(--tinte);background:var(--gelb)}.teil.probe{border-color:var(--rot);box-shadow:0 0 0 2px var(--rot)}
@@ -129,11 +129,12 @@ button{cursor:pointer;touch-action:manipulation}
 #kasse{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 14px max(12px,env(safe-area-inset-bottom,0px));background:var(--tinte);color:#fff;font-weight:800;line-height:1.25}#kasse[hidden]{display:none}#kasse b{display:block;font:400 19px/1.15 var(--gross);color:var(--gelb)}#kasse .fehlt{color:var(--gelb)}#kasse small{display:block;margin-top:2px;font-size:14px;line-height:1.3;font-weight:700}
 .kauf{display:inline-flex;align-items:center;gap:6px;flex:none;min-height:48px;padding:6px 18px 6px 13px;border:0;border-radius:14px;background:var(--rot);color:#fff;font:400 21px/1 var(--gross);box-shadow:0 4px 0 #a82517}.kauf:active{transform:translateY(3px);box-shadow:0 1px 0 #a82517}.kauf.teuer{background:#8d9a9e;box-shadow:0 4px 0 #66757a}
 .jokerware{background:#1a1426;color:#fff}.jokerware .geheim{margin:13px 0}.ladentext{margin:2px 2px 0;line-height:1.4}.geheim{border-radius:18px;background:#2b2142;overflow:hidden}.geheim canvas{display:block;width:100%;aspect-ratio:640/230}.geheimtext{padding:11px 14px 14px}.geheim h3{margin:0;color:#ff8ad0;font:400 24px/1.1 var(--gross)}.geheim p{margin:5px 0 10px;line-height:1.35}
+.thronware{background:#1a1036;color:#fff}.thronware h3{margin:0 2px 6px;color:#ffcf2b;font:400 27px/1.08 var(--gross);overflow-wrap:anywhere}.traegt{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:11px;padding:10px 11px 10px 14px;border-radius:15px;background:#34214f}.traegt b{display:block;font:400 20px/1.1 var(--gross)}.traegt small{display:block;margin-top:2px;font-size:14px;line-height:1.3;font-weight:700}.traegt .ladenlink{flex:none;padding-inline:14px;color:var(--tinte)}.wert{display:flex;align-items:center;justify-content:center;gap:8px;margin:16px 0 4px;font-weight:800}.wert b{display:inline-flex;align-items:center;gap:4px;color:#ffcf2b;font:400 24px/1 var(--gross)}
 .geheimfuss{display:flex;align-items:center;gap:10px}.geheim .staerke{display:flex;gap:2px;margin:0}.staerke svg{width:21px;height:21px;fill:#54476f}.staerke .an{fill:var(--gelb)}.habe{flex:1;font-weight:900;color:var(--gelb);text-align:right}
 @media(min-width:760px){#laden{left:50%;right:auto;width:620px;margin-left:-310px;top:16px;bottom:16px;border-radius:24px;overflow:hidden;box-shadow:0 0 0 100vmax rgba(13,43,51,.6)}}
 @media(max-height:560px){#ladenszene{height:130px}}@media(max-height:420px){#ladenszene{height:84px}#kasse small{display:none}}
 .ladenlink{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:4px 14px 4px 9px;border:2.5px solid var(--tinte);border-radius:22px;background:var(--gelb);font:400 18px/1 var(--gross)}
-#ausbeute{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0 0;padding:8px 8px 8px 12px;border-radius:15px;background:#ffefb0}#ausbeute p{margin:0;font-size:14px;font-weight:800;line-height:1.3}#ausbeute b{display:flex;align-items:center;gap:4px;font:400 21px/1.1 var(--gross)}#ausbeute .ladenlink{flex:none;background:var(--papier)}
+#ausbeute{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0 0;padding:8px 8px 8px 12px;border-radius:15px;background:#ffefb0}#ausbeute p{margin:0;font-size:14px;font-weight:800;line-height:1.3}#ausbeute b{display:flex;align-items:center;gap:4px;font:400 21px/1.1 var(--gross)}#ausbeute .ladenlink{flex:none;background:var(--papier)}#ausbeute .ladenlink[data-r=thron]{background:var(--gelb)}
 @media(max-height:560px){.stkarte{margin-top:0}.stkarte .figur{display:none}}
 @media(prefers-reduced-motion:reduce){.stkarte,.stkarte .figur,.boost,.maus,.zitter,.jubel,.feld.waehl .becher{animation:none}.scheibe{transition:none}}
 </style>
@@ -169,11 +170,24 @@ button{cursor:pointer;touch-action:manipulation}
 #start .regel{margin:11px 0 2px;line-height:1.4}
 .links{display:flex;flex-wrap:wrap;align-items:center;gap:0 18px}
 @media(max-height:620px){#titel svg{width:min(66%,300px)}#schild{top:70px;padding-block:4px}#start .regel{display:none}}
-@media(max-height:480px) and (min-width:600px){.blatt{left:12px;right:auto;bottom:12px;width:366px;max-height:calc(100% - 24px);border-radius:20px;padding-inline:18px}#titel{left:390px;right:12px}#titel svg{width:min(100%,300px)}#schild{left:calc(50% + 189px);top:70px}#spiel #tipp{left:12px;bottom:12px;max-width:210px;transform:none}}
-[data-bild]:not([data-bild=start]) :is(#titel,#schild,#start,#spruch){display:none}
+@media(max-height:480px) and (min-width:600px){.blatt{left:12px;right:auto;bottom:12px;width:366px;max-height:calc(100% - 24px);border-radius:20px;padding-inline:18px}#titel{left:12px;right:auto;width:366px}#titel svg{width:min(100%,280px)}#schild{left:calc(50% + 189px);top:12px}#spiel #tipp{left:12px;bottom:12px;max-width:210px;transform:none}}
+/* Goldschild des Rekordhalters mit Glühbirnen */
+#schild.gala{top:88px;min-width:min(300px,76%);padding:15px 26px 13px;border:0;border-radius:18px;background:radial-gradient(circle,#fff6c8 2.6px,#ffcf2b 3px,transparent 3.6px) 0 0/16px 16px,#7a1f2b;color:#ffe9a8;box-shadow:0 0 0 4px #ffcf2b,0 0 34px rgba(255,207,43,.75),0 9px 0 rgba(0,0,0,.35);isolation:isolate}
+#schild.gala::before{content:"";position:absolute;inset:11px;z-index:-1;border-radius:11px;background:linear-gradient(#2a1040,#170824)}
+#schild.gala::after{content:"";position:absolute;inset:0;z-index:-2;border-radius:18px;background:radial-gradient(circle,rgba(122,31,43,.85) 3.6px,transparent 4px) 0 0/32px 32px;animation:birnen .9s steps(2) infinite}
+@keyframes birnen{to{background-position:32px 0}}
+#schild.gala #s2{margin:0;font-size:46px;line-height:1.02;letter-spacing:.01em;white-space:nowrap;background:linear-gradient(100deg,#ffb800 0 32%,#fffbe0 47%,#ffcf2b 60%,#ff9d00);background-size:260% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 0 #5a2a00);animation:glanz 3.2s linear infinite}
+@keyframes glanz{from{background-position:120% 0}to{background-position:-60% 0}}
+#schild #s2b:empty{display:none}#schild.gala #s2b{margin:1px 0 2px;color:#fff;font-size:27px}
+#schild #s2.flacker{animation:glanz 3.2s linear infinite,flacker .32s steps(2) 5}@keyframes flacker{50%{opacity:.12}}
+#schau{position:absolute;z-index:1;display:flex;align-items:center;justify-content:center;gap:9px;width:max-content;max-width:calc(100% - 24px);min-height:36px;padding:5px 15px;transform:translateX(-50%);border:2.5px solid #ffcf2b;border-radius:19px;background:#1a1036;color:#fff;font-weight:900;font-size:15px;line-height:1.2;text-align:left;box-shadow:0 0 18px rgba(255,207,43,.55)}#schau[hidden]{display:none}#schau span{display:inline-flex;align-items:center;gap:3px;flex:none;color:#ffcf2b;font:400 17px/1 var(--gross)}#schau.neu{animation:auftritt .34s cubic-bezier(.2,1.5,.4,1)}@keyframes auftritt{from{scale:.7;opacity:0}}
+@media(max-height:620px){#schild.gala{top:62px;padding:12px 20px 10px}#schild.gala::before{inset:8px}#schild.gala #s3{display:none}}
+@media(max-height:480px) and (min-width:600px){#schild.gala{top:10px;min-width:236px}}@media(min-width:440px) and (min-height:621px){#schild.gala{top:104px}}@media(min-width:980px){#schild.gala{top:132px}}
+[data-bild]:not([data-bild=start]) :is(#titel,#schild,#start,#spruch,#schau){display:none}
 </style>
 <h1 id="titel"><svg viewBox="0 0 400 92" role="img" aria-label="Der Katzenturm"><text x="200" y="70" text-anchor="middle" textLength="352" lengthAdjust="spacingAndGlyphs">Katzenturm</text></svg></h1>
-<button id="schild" type="button"><span id="s1"></span><b id="s2">Rekord wird geladen …</b><span id="s3"></span></button>
+<button id="schild" type="button"><span id="s1"></span><b id="s2">Rekord wird geladen …</b><b id="s2b"></b><span id="s3"></span></button>
+<button id="schau" type="button" hidden></button>
 <p id="spruch" hidden></p>
 <section id="start" class="blatt" aria-label="Start">
   <form id="anmelden" autocomplete="off">
@@ -217,6 +231,7 @@ button{cursor:pointer;touch-action:manipulation}
 <section id="ende" class="blatt" aria-label="Ergebnis">
   <div class="kopfzeile"><h2 id="endhoehe">0,00 m</h2><b id="rang"></b><p id="endzahlen"></p></div>
   <p id="urteil" role="status"></p>
+  <figure id="endthron" hidden><canvas id="endbild" role="img" aria-label="Deine drei Katzen auf dem Thron"></canvas><figcaption><b id="endname"></b>So sehen dich ab jetzt alle.</figcaption></figure>
   <form id="spruchform" hidden><label for="spruchfeld">Dein Spruch für alle, die dich stürzen wollen:</label><div class="reihe"><input id="spruchfeld" maxlength="60" placeholder="Da kommst du nie hin!" autocomplete="off" enterkeyhint="send"><button class="knopf">Sagen</button></div></form>
   <div id="ausbeute" hidden><p><b id="ausbeute1"></b><span id="ausbeute2"></span></p><button class="ladenlink" id="zumladen2" type="button">Zum Laden</button></div>
   <ol id="auszug" class="rangliste"></ol>
@@ -234,9 +249,11 @@ button{cursor:pointer;touch-action:manipulation}
 #leer{margin:0;padding:20px 0;font-size:18px}
 #rangliste li{min-height:46px}
 #ordnen{margin-top:10px}
+#endthron{position:relative;margin:10px 0 0;border-radius:16px;overflow:hidden;background:#4a2466}#endthron[hidden]{display:none}#endbild{display:block;width:100%;height:clamp(112px,21vh,176px)}#endthron figcaption{padding:5px 12px 9px;color:#fff;font-weight:800;font-size:14px;line-height:1.3;text-align:center}#endname{display:block;color:#ffcf2b;font:400 24px/1.1 var(--gross);overflow-wrap:anywhere}
+#ehrung{margin:0 0 14px;border-radius:18px;background:#4a2466;color:#fff;text-align:center;overflow:hidden}#ehrbild{display:block;width:100%;height:210px}#ehrung h3{margin:9px 12px 0;color:#ffcf2b;font:400 28px/1.05 var(--gross);overflow-wrap:anywhere}#ehrung p{margin:3px 14px 13px;font-weight:800;font-size:15px;line-height:1.3}.trio{display:block;width:156px;height:62px;margin-top:5px;border-radius:11px;background:#34214f}
 @media(min-width:980px){
   #liste{display:block!important;left:auto;right:20px;top:92px;bottom:auto;width:290px;max-height:calc(100% - 112px);border-radius:20px;box-shadow:0 6px 0 rgba(13,43,51,.22);z-index:1}
-  #liste .rund,[data-liste]{display:none}
+  #liste .rund,[data-liste],#ehrung{display:none}
   #kopf{padding-inline:max(24px,calc(50% - 520px))}
   .blatt{left:28px;right:auto;bottom:28px;width:390px;max-height:calc(100% - 56px);padding-inline:18px;border-radius:24px;box-shadow:0 6px 0 rgba(13,43,51,.22)}
   #titel{left:28px;right:auto;top:26px;width:390px}#titel svg{width:100%}
@@ -257,6 +274,7 @@ button{cursor:pointer;touch-action:manipulation}
 <aside id="liste" aria-label="Bestenliste" hidden>
   <header><h2>Bestenliste</h2><button class="rund" id="listezu" type="button" aria-label="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
   <p id="stand" role="status">Wird geladen …</p>
+  <div id="ehrung" hidden><canvas id="ehrbild" role="img" aria-label="Die drei Katzen des Rekordhalters auf dem Thron"></canvas><h3 id="ehrname"></h3><p id="ehrwert"></p></div>
   <p id="leer" hidden>Noch ist hier niemand. Der erste Turm ist automatisch der Rekord.</p>
   <ol id="rangliste" class="rangliste"></ol>
   <button class="link" id="ordnen" type="button" hidden>Einträge löschen</button>
@@ -275,22 +293,22 @@ button{cursor:pointer;touch-action:manipulation}
 <div id="pause" hidden><h2>Pause</h2><button class="knopf" id="weiter" type="button">Weiter</button><button class="knopf hell" id="tonpause" type="button">Ton aus</button><button class="knopf hell" id="aufhoeren" type="button">Runde beenden</button></div>
 </main>
 
-<script src="katzen/masse.js?v=10"></script>
-<script src="katzen/kostueme.js?v=10"></script>
-<script src="kulisse.js?v=10"></script>
-<script src="ton.js?v=10"></script>
-<script src="bestenliste.js?v=10"></script>
-<script src="stimmen/namen.js?v=10"></script>
-<script src="stimmen/lippen.js?v=10"></script>
-<script src="stimme.js?v=10"></script>
-<script src="musik.js?v=10"></script>
-<script src="fragen.js?v=10"></script>
-<script src="tracht.js?v=10"></script>
-<script src="laden.js?v=10"></script>
-<script src="joker.js?v=10"></script>
-<script src="station.js?v=10"></script>
-<script src="gaeste.js?v=10"></script>
-<script src="memes.js?v=10"></script>
-<script src="spiel.js?v=10"></script>
+<script src="katzen/masse.js?v=11"></script>
+<script src="katzen/kostueme.js?v=11"></script>
+<script src="kulisse.js?v=11"></script>
+<script src="ton.js?v=11"></script>
+<script src="bestenliste.js?v=11"></script>
+<script src="stimmen/namen.js?v=11"></script>
+<script src="stimmen/lippen.js?v=11"></script>
+<script src="stimme.js?v=11"></script>
+<script src="musik.js?v=11"></script>
+<script src="fragen.js?v=11"></script>
+<script src="tracht.js?v=11"></script>
+<script src="laden.js?v=11"></script>
+<script src="joker.js?v=11"></script>
+<script src="station.js?v=11"></script>
+<script src="gaeste.js?v=11"></script>
+<script src="memes.js?v=11"></script>
+<script src="spiel.js?v=11"></script>
 </body>
 </html>

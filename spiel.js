@@ -75,7 +75,7 @@ const spaeter = (s, fn) => S.plan.push([S.zeit + s, fn]);
 const spitze = () => Liste.zeilen()[0] || null;
 const hoeher = z => Math.round(S.hoehe) > z.cm;
 const REIHE = ['kaya', 'avi', 'maja'], KOENIG = { kaya: 'kaya-koenigin', avi: 'avi-koenig', maja: 'maja-koenigin' };
-const wappen = z => REIHE[[...z.id].reduce((h, b) => (h * 31 + b.charCodeAt(0)) >>> 0, 7) % 3];   // jeder Name hat seine Thronkatze
+const wappen = z => Konto.wappen(z.id);
 const THRON = { x: 45, s: .54 };                                   // so steht der Thron oben auf der Rekordlinie
 
 /* =============== Bühne und Kamera =============== */
@@ -95,9 +95,10 @@ function einstellen() {
   Z = { k: V.k, fy: V.fy, cx: V.cx };
   if (S.bild === 'start' || S.bild === 'ende') {       // Turm in die Fläche setzen, die Titel und Blatt frei lassen
     const blatt = $(S.bild).getBoundingClientRect(), neben = blatt.right < V.W * .75, oben = S.bild === 'start' ? $('schild').getBoundingClientRect().bottom : 4;
-    const unten = neben ? V.H - 26 : blatt.top - 4, start = S.bild === 'start', frei = neben ? V.W - (V.W >= 980 ? 320 : 0) - blatt.right : V.W, k = Math.max(.9, Math.min(V.k * 1.15, start ? frei / 158 : 9, (unten - oben) / (start ? 112 : 130))); Z = { k, fy: unten - (start ? 34 : 24) * k, cx: neben ? (blatt.right + V.W - (V.W >= 980 ? 320 : 0)) / 2 : V.W / 2 };
+    const start = S.bild === 'start', unten = neben ? V.H - (start ? 62 : 26) : blatt.top - (start ? 46 : 4), frei = neben ? V.W - (V.W >= 980 ? 320 : 0) - blatt.right : V.W, k = Math.max(.9, Math.min(V.k * 1.15, start ? frei / 158 : 9, (unten - oben) / (start ? 119 : 130))); Z = { k, fy: unten - (start ? 41 : 24) * k, cx: neben ? (blatt.right + V.W - (V.W >= 980 ? 320 : 0)) / 2 : V.W / 2 };
   }
   if (!F.k) Object.assign(F, Z);
+  if (S.bild === 'start') { const u = $('start').getBoundingClientRect(), neben = u.right < V.W * .75; $('schau').style.left = (neben ? Z.cx : V.W / 2) + 'px'; $('schau').style.bottom = (neben ? 14 : V.H - u.top + 8) + 'px'; }
   const sp = $('spruch'); if (S.bild === 'start' && !sp.hidden) { const rechts = V.W - (V.W >= 980 ? 330 : 0) - 10; const ab = $('schild').getBoundingClientRect().bottom + 8; sp.style.maxWidth = ''; const lang = ab + sp.offsetHeight > Z.fy - 48 * Z.k; if (lang) sp.style.maxWidth = Math.max(110, rechts - Z.cx - 25 * Z.k) + 'px'; sp.style.left = Math.max(10, Math.min(rechts - sp.offsetWidth, Z.cx + (lang ? 25 : 17) * Z.k)) + 'px'; sp.style.top = Math.max(ab, Z.fy - 62 * Z.k - sp.offsetHeight) + 'px'; }
 }
 const X = x => F.cx + x * F.k, Y = y => F.fy - (y - F.kam) * F.k;
@@ -117,12 +118,12 @@ function figuren() {
   for (const n in BILDK) figurK(n);
 }
 function sticker(art, augen, x, y, o = {}) {
-  if (!FIG[art]) return; const tr = Konto.tracht(o.id || ichId(), art), krone = tr && tr.k && o.kost && o.kost.includes('-koenig') && FIGK.krone, kost = !krone && FIGK[o.kost] && o.kost, m = kost ? MASZ[kost] : MASSE[art], k = F.k, f = o.f || 1, malRand = (n, m) => { const g = 2.1 / f; c.drawImage(RAND[n], (-m.ax - g) * k, (-m.ay - g) * k, (m.w + 2 * g) * k, (m.h + 2 * g) * k); };
+  if (!FIG[art]) return; const tr = Konto.tracht(o.id || ichId(), art), krone = tr && Object.values(tr).some(Boolean) && o.kost && o.kost.includes('-koenig') && FIGK.krone, kost = !krone && FIGK[o.kost] && o.kost, m = kost ? MASZ[kost] : MASSE[art], k = F.k, f = o.f || 1, malRand = (n, m) => { const g = 2.1 / f; c.drawImage(RAND[n], (-m.ax - g) * k, (-m.ay - g) * k, (m.w + 2 * g) * k, (m.h + 2 * g) * k); };
   c.save(); c.translate(x, y); if (o.dreh) c.rotate(o.dreh); c.scale((o.flip ? -1 : 1) * f * (o.sx || 1), f * (o.sy || 1));
   if (kost) { if (o.gold) malRand(kost, m); c.drawImage(FIGK[kost], -m.ax * k, -m.ay * k, m.w * k, m.h * k); if (o.mund) reden(FIGK[kost], art, m, k, o.mund); if (kost.includes('-koenig')) { if (tr) outfit(art, tr, k, o.flip, 'hk'); } c.restore(); return; }
   if (o.gold && RAND[art]) malRand(art, m);
   if (art === 'avi') { const s = MASSE.schwanz; c.save(); c.translate(-16.35 * k, -6.8 * k); c.rotate(Math.sin(S.zeit * 1.9 + (o.saat || 0) * 3) * .11); c.drawImage(FIG.schwanz.base, -s.ax * k, -s.ay * k, s.w * k, s.h * k); if (tr && tr.k) Tracht.kostuem(c, 'schwanz', tr.k, -s.ax * k, -s.ay * k, s.w * k, s.h * k); c.restore(); }
-  c.drawImage(FIG[art][augen] || FIG[art].base, -m.ax * k, -m.ay * k, m.w * k, m.h * k); if (o.mund) reden(FIG[art][augen] || FIG[art].base, art, m, k, o.mund); if (tr) { if (Object.values(tr).some(Boolean)) outfit(art, tr, k, o.flip, krone ? 'h' : ''); if (krone) { const [a, b, s] = KRONE[art], q = MASZ.krone, z = k * s * 1.050; c.drawImage(krone, a * k - q.ax * z, -b * k - q.ay * z, q.w * z, q.h * z); } } c.restore();
+  c.drawImage(FIG[art][augen] || FIG[art].base, -m.ax * k, -m.ay * k, m.w * k, m.h * k); if (o.mund) reden(FIG[art][augen] || FIG[art].base, art, m, k, o.mund); if (tr) { if (Object.values(tr).some(Boolean)) outfit(art, tr, k, o.flip, ''); if (krone) { const [a, b0, s] = KRONE[art], b = b0 + (Tracht.HOCH[tr.h] || 0) * Tracht.ANKER[art].kb / 20, q = MASZ.krone, z = k * s * 1.050; c.drawImage(krone, a * k - q.ax * z, -b * k - q.ay * z, q.w * z, q.h * z); } } c.restore();
 }
 /* Das ganze Outfit einer Katze einmal zusammengesetzt, damit im Turm nur noch ein Bild je Katze dazukommt */
 const trachten = new Map(), TB = 42, TH = 74, TU = 14;
@@ -141,7 +142,7 @@ function bild(b) { S.bild = b; $('spiel').dataset.bild = b === 'start' || b === 
 /* Thronsaal: Der Rekordhalter thront als gekrönte Katze, die anderen beiden stehen daneben */
 function hofstaat() {
   const k = spitze(), art = k ? wappen(k) : '', rest = REIHE.filter(a => a !== art), alt = S.hof; if (alt && alt.id === (k ? k.id : '')) return;
-  S.hof = { id: k ? k.id : '', art, seite: (art ? [[rest[0] === 'avi' ? 'maja' : rest[0], -1], [rest[0] === 'avi' ? 'avi' : rest[1], 1]] : [['kaya', -1], ['avi', 1], ['maja', 0]]).map(([a, s]) => ({ art: a, x: s * (a === 'maja' ? 45 : 50), y: s ? -27 : -30, flip: s > 0 ? a === 'avi' : a === 'maja' && s < 0, saat: Math.random() * 4 })) };
+  S.hof = { id: k ? k.id : '', art, seite: (art ? [[rest[0] === 'avi' ? 'maja' : rest[0], -1], [rest[0] === 'avi' ? 'avi' : rest[1], 1]] : [['kaya', -1], ['avi', 1], ['maja', 0]]).map(([a, s]) => ({ art: a, x: s * (a === 'maja' ? 45 : 50), y: s ? -27 : -30, flip: s > 0 ? a === 'avi' : a === 'maja' && s < 0, saat: Math.random() * 4 })), blitze: [], licht: 0 };
 }
 function startbild() {
   neuerStand(); S.ich = ''; hofstaat(); F.kam = 0; S.pause = false; if (Musik.laeuft) Musik.leise(true); $('pause').hidden = true; $('noch').hidden = true;
@@ -149,7 +150,7 @@ function startbild() {
 }
 function losgehts() {
   const hof = S.bild === 'start' ? S.hof : null; neuerStand();
-  if (hof) { S.abflug = { t: 0, art: hof.art, id: hof.id }; for (const q of hof.seite) S.weg.push({ art: q.art, flip: q.flip, x: q.x, y: q.y, vx: (Math.sign(q.x) || 1) * 110, vy: 190, dreh: 0, w: (Math.sign(q.x) || 1) * 1.6, t: 0, sprung: true }); Ton.miau(hof.art || 'maja', hof.art ? 'froh' : 'kurz'); S.runde = 1; } else S.runde = (S.runde || 1) + 1;
+  if (hof) { S.abflug = { t: 0, art: hof.art, id: hof.id }; for (const q of hof.seite) S.weg.push({ art: q.art, id: hof.id || undefined, flip: q.flip, x: q.x, y: q.y, vx: (Math.sign(q.x) || 1) * 110, vy: 190, dreh: 0, w: (Math.sign(q.x) || 1) * 1.6, t: 0, sprung: true }); Ton.miau(hof.art || 'maja', hof.art ? 'froh' : 'kurz'); S.runde = 1; } else S.runde = (S.runde || 1) + 1;
   Meme.runde(); Gaeste.neu(); Musik.an(0); if (new Date().getDay() === 3 && Liste.merk.mittwoch !== new Date().toDateString()) { Liste.merk.mittwoch = new Date().toDateString(); spaeter(6.5, () => Meme.bald('mittwoch')); }
   if (REIHE.some(x => (Konto.tracht(ichId(), x) || {}).k === 'k1')) spaeter(hof ? 1.6 : 1.3, () => { Stimme.ruf('fischhaut'); wort('Peter Fischhaut ist da!', 0, 60, 30, '#2a7de0', 2); });
   S.ziele = Liste.zeilen().map(z => z.id); F.kam = 0; S.pause = false; $('pause').hidden = true; $('noch').hidden = true; bild('spiel'); kopf();
@@ -247,7 +248,7 @@ function ueberholt() {
 /* Finale: Die Krone fliegt vom Thron auf die oberste Katze, der alte König nimmt den Fallschirm */
 function stuerzen(k) {
   const art = wappen(k), y = k.cm + 10.5 * THRON.s; S.krone = { t: 0, x: THRON.x, y: y + 30, sx: THRON.x, sy: y + 30, dreh: 0, s: .5 };
-  S.weg.push({ art, id: k.id, flip: art === 'avi', x: THRON.x, y, vx: 40, vy: 120, dreh: 0, w: 2, t: 0, f: THRON.s }); Ton.miau(art, 'fall', .3, .7); $('noch').hidden = true;
+  S.weg.push({ art, id: k.id, flip: art === 'avi', x: THRON.x, y, vx: 40, vy: 120, dreh: 0, w: 2, t: 0, f: THRON.s }); for (const a of REIHE.filter(q => q !== art)) S.weg.push({ art: a, id: k.id, flip: a === 'avi', x: THRON.x + (a === 'avi' ? 14 : -14), y: k.cm + 4, vx: a === 'avi' ? 75 : -30, vy: a === 'avi' ? 150 : 175, dreh: 0, w: 3, t: 0, f: .42 }); Ton.miau(art, 'fall', .3, .7); $('noch').hidden = true;
 }
 /* Wo die Krone sitzt: [x, y, Größe] je Katze, wie bei den Königen gezeichnet */
 const KRONE = { kaya: [-.3, 40.5, 1.15], avi: [15.5, 46, .8], maja: [-6, 24.5, .5] };
@@ -478,14 +479,49 @@ function malen() {
   if (S.blitz > .02) { c.fillStyle = `rgba(255,255,255,${S.blitz * .75})`; c.fillRect(-60, -60, V.W + 120, V.H + 120); }
   if (S.puls > .02) { const v = c.createRadialGradient(V.W / 2, V.H / 2, Math.min(V.W, V.H) * .42, V.W / 2, V.H / 2, Math.max(V.W, V.H) * .62); v.addColorStop(0, 'rgba(232,65,47,0)'); v.addColorStop(1, `rgba(232,65,47,${.42 * S.puls})`); c.fillStyle = v; c.fillRect(0, 0, V.W, V.H); $('noch').style.transform = `scale(${1 + .12 * S.puls})`; }
 }
+/* Die Startseite gehört dem Rekordhalter: Seine drei Katzen stehen angezogen im Scheinwerferlicht, die Mäuse verneigen sich */
 function thronsaal(T) {
-  const h = S.hof, x = X(0), y = Y(-14); Kulisse.bei(c, F, 0, -14, 1, () => Kulisse.pracht(c, RUHIG.matches ? 0 : T, (V.H - y) / F.k + 5)); ding('thron', x, y);
-  if (h.art) { const a = 1 + Math.sin(T * 1.8) * .008; sticker(h.art, 'zu', x, y - 10.5 * F.k, { kost: KOENIG[h.art], id: h.id, flip: h.art === 'avi', sy: a }); } else ding('krone', x, y - (26 + Math.sin(T * 2) * 1.5) * F.k, 1.3, Math.sin(T * 1.3) * .06);
-  for (const q of h.seite) sticker(q.art, (T + q.saat) % 3.9 < .13 ? 'zu' : (T + q.saat) % 9 < 2 ? 'gross' : 'base', X(q.x), Y(q.y), { flip: q.flip, saat: q.saat, sy: 1 + Math.sin(T * 2.2 + q.saat) * .008 });
+  const h = S.hof, x = X(0), y = Y(-14), k = F.k, id = h.id || undefined, ruhig = RUHIG.matches; Kulisse.bei(c, F, 0, -14, 1, () => Kulisse.pracht(c, ruhig ? 0 : T, (V.H - y) / k + 5));
+  const ziel = h.id ? schauZiel() : null; if (h.id) {
+    c.fillStyle = 'rgba(18,12,52,.5)'; c.fillRect(-60, -60, V.W + 120, V.H + 120); h.licht += ((ziel ? ziel.x : 0) - h.licht) * .07; const zx = X(h.licht), zy = Y(-30); c.save(); c.globalCompositeOperation = 'lighter';
+    for (const [q, d] of [[.03, 0], [.97, 0], [.5, 1]]) { const sx = V.W * q, w = 30 * k, bx = d ? x + Math.sin(T * .7) * 26 * k : zx, g = c.createLinearGradient(sx, 0, bx, zy); g.addColorStop(0, 'rgba(255,226,140,.46)'); g.addColorStop(1, 'rgba(255,226,140,.06)'); c.fillStyle = g; c.beginPath(); c.moveTo(sx - 9, -10); c.lineTo(sx + 9, -10); c.lineTo(bx + w, zy); c.lineTo(bx - w, zy); c.fill(); }
+    c.fillStyle = 'rgba(255,226,140,.3)'; c.beginPath(); c.ellipse(zx, zy + 2 * k, 30 * k, 6 * k, 0, 0, 7); c.fill(); c.restore();
+  }
+  ding('thron', x, y); const redet = Stimme.wer === 'hof', jubelt = !ruhig && T - (h.jubel || -9) < 3.2; if (h.art) sticker(h.art, redet ? 'base' : 'zu', x, y - 10.5 * k, { kost: KOENIG[h.art], id, mund: redet ? Stimme.mund() : 0, flip: h.art === 'avi', sy: 1 + Math.sin(T * 1.8) * .008 }); else ding('krone', x, y - (26 + Math.sin(T * 2) * 1.5) * k, 1.3, Math.sin(T * 1.3) * .06);
+  for (const q of h.seite) { const dran = ziel && ziel.art === q.art && !ruhig ? Math.abs(Math.sin(T * 3.4)) * 2.2 : 0; sticker(q.art, (T + q.saat) % 3.9 < .13 ? 'zu' : (T + q.saat) % 9 < 2 ? 'gross' : 'base', X(q.x), Y(q.y + dran), { id, flip: q.flip, saat: q.saat, sy: 1 + Math.sin(T * 2.2 + q.saat) * .008 }); }
+  if (!h.id) return; const n = (Liste.koenig() || {}).name || '';
+  for (let i = 0; i < 6; i++) { const mx = [-68, -43, -20, 20, 43, 68][i], tief = ruhig || jubelt ? 0 : Math.max(0, Math.sin(T * 1.9 - Math.abs(i - 2.5) * .35)) ** 2 * .5, f = mx < 0 ? 1 : -1, px = X(mx), py = Y(-37 - (i % 2) * 2 + (jubelt ? Math.abs(Math.sin(T * 9 + i * 1.7)) * 7 : 0)); c.save(); c.translate(px, py); if (i === 2 || i === 3) { const w = Math.sin(T * 3 + i) * .08; c.save(); c.rotate(w); c.fillStyle = '#8a5a34'; c.fillRect(-1, -17 * k, 2, 15 * k); c.font = `400 ${5.4 * k}px ${GROSS}`; const eng = Math.min(1, 27 * k / c.measureText(n).width), b = c.measureText(n).width * eng + 4 * k; c.fillStyle = PAPIER; c.strokeStyle = TINTE; c.lineWidth = 1.5; kasten(-b / 2, -24 * k, b, 8.500 * k, 3); c.fill(); c.stroke(); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#a82517'; c.translate(0, -19.6 * k); c.scale(eng, eng); c.fillText(n, 0, 0); c.restore(); } c.rotate(tief * f); Laden.mausMalen(c, 0, 0, 11 * k / 40, f, 0); c.restore(); }
+  if (!ruhig) { if (Math.random() < .035) h.blitze.push({ x: Math.random() < .5 ? zufall(.02, .3) : zufall(.7, .98), y: zufall(.34, .62), t: T }); h.blitze = h.blitze.filter(b => T - b.t < .22); for (const b of h.blitze) { const q = (T - b.t) / .22, l = (14 + 34 * (1 - q)), bx = V.W * b.x, by = V.H * b.y; c.globalAlpha = 1 - q; c.fillStyle = '#fff'; c.beginPath(); for (let i = 0; i < 8; i++) { const w = i * .7854, d = i % 2 ? l * .2 : l; c.lineTo(bx + Math.cos(w) * d, by + Math.sin(w) * d); } c.fill(); c.globalAlpha = 1; } }
 }
+/* Tippt jemand auf die Bühne, wird gehuldigt: Ansager ruft den Namen, die Mäuse springen, die Thronkatze gibt ihren Senf dazu */
+let huldNr = 0;
+function huldigen() {
+  const h = S.hof, k = Liste.koenig(); if (S.bild !== 'start' || !h || !h.id || !k || !$('liste').hidden && V.W < 980) return; Ton.wach(); if (S.zeit - (h.jubel || -9) < 1.2) return; h.jubel = S.zeit; konfetti(); Ton.jubel(); const n = Stimme.name(k.name), noch = () => { if (S.bild === 'start') Stimme.sag('hof', { avi: 'klein', kaya: 'thronkaya', maja: 'neid' }[h.art]); };
+  if (n) Stimme.holen(n); Stimme.sag('ansager', n ? ['hul1', 'hul2'][huldNr++ % 2] : 'hul3', () => { if (S.bild !== 'start') return; if (n) Stimme.sag('ansager', n, noch); else noch(); });
+}
+cv.addEventListener('click', huldigen);
+/* Modenschau: reihum, wer was trägt. Zum Schluss die Versuchung für den, der davorsitzt. */
+const NAMEN3 = { avi: 'Avi', kaya: 'Kaya', maja: 'Maja' };
+let schauplan = [], schauNr = -1, schauBau = 0;
+function schauBauen() {
+  const h = S.hof, l = [], bin = h.id === ichId(), ich = Liste.sauber($('name').value); let nackt = 0;
+  for (const a of [h.art, ...h.seite.map(q => q.art)]) { const t = Konto.teile(h.id, a); if (!t.length) { l.push([a, [`${NAMEN3[a]} trägt gar nichts. Skandal!`, `${NAMEN3[a]} hat nichts anzuziehen.`, `Auch ${NAMEN3[a]} steht nackt da.`][nackt++ % 3], 0]); continue; } for (const x of t.slice(0, 3)) l.push([a, `${NAMEN3[a]} trägt: ${Tracht.TEILE[x].name}`, Tracht.TEILE[x].preis]); }
+  const k = Liste.koenig(), fehlt = k ? k.cm + 1 - (ich && Liste.bestwert(ich) || 0) : 0;
+  const lock = bin ? ['Das sehen gerade alle. Zieh sie an!', `Alle verneigen sich vor ${k.name}.`, 'Irgendwer übt gerade heimlich.'] : ich ? [`${ich}, hier könnten deine Katzen stehen!`, `Nur noch ${meter(fehlt)}, ${ich}. Nur noch.`, `Die Mäuse würden auch ${ich} zujubeln.`, `${k.name} fühlt sich sehr sicher.`] : ['Hier könnten deine Katzen stehen!', `${k.name} fühlt sich sehr sicher.`];
+  l.push(['', lock[Math.floor(schauBau / (l.length + 1)) % lock.length], 0]); return l;
+}
+const schauZiel = () => { const z = schauplan[schauNr]; if (!z || !z[0]) return { art: '', x: 0 }; const q = S.hof.seite.find(q => q.art === z[0]); return { art: z[0], x: q ? q.x : 0 }; };
+function schauSchritt(T) {
+  const b = $('schau'); if (!S.hof || !S.hof.id) { b.hidden = true; return; } b.hidden = false; const n = Math.floor(T / 2.700); if (n === schauBau && schauplan.length) return; schauBau = n; schauplan = schauBauen(); schauNr = n % schauplan.length; const [, t, p] = schauplan[schauNr];
+  b.replaceChildren(t); if (p) { const s = document.createElement('span'); s.innerHTML = Laden.STICK; s.append(p.toLocaleString('de-DE')); b.append(s); } b.classList.remove('neu'); void b.offsetWidth; b.classList.add('neu');
+  /* Ab und zu flackert der Name des Herausforderers auf dem Goldschild auf */
+  const k = Liste.koenig(), ich = Liste.sauber($('name').value); if (k && ich && Liste.schluessel(ich) !== k.id && schauNr === schauplan.length - 1) { const s2 = $('s2'); namensschild(ich + '?'); s2.classList.add('flacker'); setTimeout(() => { s2.classList.remove('flacker'); const z = Liste.koenig(); if (z) namensschild(z.name); }, 1500); }
+}
+const namensschild = t => { const e = $('s2'); setze(e, t); e.style.fontSize = Math.min(46, 430 / Math.max(5, t.length)) + 'px'; };
 /* Oben auf der Rekordlinie wartet der Thron samt König */
 function hochthron(T) {
   const k = spitze(); if (!k) return; const y = Y(k.cm), x = X(THRON.x), s = THRON.s; if (y < -20 || y > V.H + 100 * F.k) return; ding('thron', x, y, s);
+  if (!S.rekord) for (const [a, d, f] of REIHE.filter(a => a !== wappen(k)).map((a, i) => [a, i ? 17 : -17, a === 'maja' ? .5 : .4])) sticker(a, (T + d) % 4 < .14 ? 'zu' : 'base', X(THRON.x + d), y - 1 * F.k, { id: k.id, f, flip: d > 0 === (a === 'avi') });
   if (!S.rekord) sticker(wappen(k), 'zu', x, y - 10.5 * s * F.k, { kost: KOENIG[wappen(k)], id: k.id, flip: wappen(k) === 'avi', f: s, dreh: S.finale ? Math.sin(T * 22) * .03 : 0 });
 }
 function stoerMalen(T) {
@@ -563,7 +599,7 @@ function laufen(t) {
   if (!S.pause && !Station.offen) { Meme.schritt(dt, S.bild === 'spiel' && !S.rettung && !S.finale && S.tippBis < S.zeit); if (!Meme.voll) Gaeste.schritt(dt, S, V); rest += dt * (Meme.voll ? Meme.tempo : S.rettung ? .13 : S.stopp > 0 ? .05 : S.eile ? 3 : 1); while (rest >= 1 / 120) { schritt(1 / 120); rest -= 1 / 120; } }
   if (Musik.laeuft) { Musik.setze(S.bild === 'start' || S.bild === 'ende' ? 1 : S.hoehe < 200 ? 0 : S.hoehe < 500 ? 1 : S.hoehe < 1000 ? 2 : 3, S.rausch > 0, S.finale, !!S.rettung); }
   const e = 1 - Math.exp(-7 * dt); for (const a of ['k', 'fy', 'cx']) F[a] += (Z[a] - (a === 'fy' && S.rettung ? V.H * .17 : 0) - F[a]) * e;
-  if (S.tippBis < S.zeit) $('tipp').classList.add('aus'); malen(); if (S.bild === 'spiel' && S.joker.zeit > 0 && !S.rettung) Joker.film.nimm(cv, S.zeit); if (S.wunder && S.wunder.art === 'zeit') { c.setTransform(V.dpr, 0, 0, V.dpr, 0, 0); Joker.spulen(c, V, Math.min(1, S.wunder.t / S.wunder.dauer), S.zeit); } if (Meme.voll !== $('spiel').classList.contains('meme')) $('spiel').classList.toggle('meme', Meme.voll);
+  if (S.tippBis < S.zeit) $('tipp').classList.add('aus'); if (S.bild === 'start') schauSchritt(S.zeit); malen(); if (S.bild === 'spiel' && S.joker.zeit > 0 && !S.rettung) Joker.film.nimm(cv, S.zeit); if (S.wunder && S.wunder.art === 'zeit') { c.setTransform(V.dpr, 0, 0, V.dpr, 0, 0); Joker.spulen(c, V, Math.min(1, S.wunder.t / S.wunder.dauer), S.zeit); } if (Meme.voll !== $('spiel').classList.contains('meme')) $('spiel').classList.toggle('meme', Meme.voll);
   if (S.bild !== 'start' && S.bild !== 'ende') { c.setTransform(V.dpr, 0, 0, V.dpr, 0, 0); Meme.malen(c, V); }
 }
 
@@ -580,16 +616,16 @@ function kopf() {
 const seit = am => { if (!am) return 'Auf dem Thron'; const tag = t => Math.floor((t - new Date(t).getTimezoneOffset() * 6e4) / 864e5), n = tag(Date.now()) - tag(am); return n < 1 ? 'Seit heute auf dem Thron' : n === 1 ? 'Seit gestern auf dem Thron' : `Seit ${n} Tagen auf dem Thron`; };
 function anzeigen() {      // alles, was von Bestenliste und Namen abhängt
   const s = spitze(), k = Liste.koenig(), z = Liste.zeilen(), n = Liste.sauber($('name').value), ich = n ? Liste.schluessel(n) : '', live = Liste.zustand === 'live';
-  setze($('s1'), k ? live ? seit(k.am) : 'Bestwert auf diesem Gerät' : ''); setze($('s2'), k ? `${k.name} · ${meter(k.cm)}` : { laedt: 'Rekord wird geladen …', live: 'Der Thron ist frei', weg: 'Rekord gerade nicht abrufbar' }[Liste.zustand]);
+  setze($('s1'), k ? live ? seit(k.am) : 'Bestwert auf diesem Gerät' : ''); if (!$('s2').classList.contains('flacker')) namensschild(k ? k.name : { laedt: 'Rekord wird geladen …', live: 'Der Thron ist frei', weg: 'Rekord gerade nicht abrufbar' }[Liste.zustand]); setze($('s2b'), k ? meter(k.cm) : ''); $('schild').classList.toggle('gala', !!k);
   setze($('s3'), k ? live ? k.abgewehrt ? `${k.abgewehrt} ${k.abgewehrt === 1 ? 'Angriff' : 'Angriffe'} abgewehrt` : 'Noch kein Angriff abgewehrt' : '' : live ? 'Der erste Turm regiert.' : '');
   $('spruch').hidden = !(k && k.spruch); setze($('spruch'), k && k.spruch ? `„${k.spruch}“` : '');
   setze($('frage'), !k ? 'Wer spielt?' : k.id === ich ? 'Dein Thron! Noch höher?' : `Wer stürzt ${k.name} vom Thron?`); setze($('los'), k && k.id !== ich ? 'Angreifen' : 'Los geht’s');
   const best = n && Liste.bestwert(n); if (n || !$('namehinweis').dataset.fehlt) { $('namehinweis').textContent = best ? `Bestwert von ${n}: ${meter(best)}.${k && k.id !== ich && k.cm >= best ? ` Es fehlen ${meter(k.cm - best + 1)}.` : ''}` : ''; delete $('namehinweis').dataset.fehlt; }
-  $('regel').hidden = innerHeight < 760 && !!Liste.merk.namen.length;      // wer schon gespielt hat, kennt die Regeln
+  $('regel').hidden = !!Liste.merk.namen.length;      // wer schon gespielt hat, kennt die Regeln
   S.ich = S.bild === 'start' ? Liste.schluessel(n || Liste.merk.name || '') : ''; if (S.bild === 'start') { hofstaat(); if (live) thronwache(k); }
   const namen = Liste.merk.namen; $('namen').hidden = namen.length < 2; $('namen').replaceChildren(...(namen.length < 2 ? [] : namen).map(x => { const b = document.createElement('button'); b.type = 'button'; b.textContent = x; b.setAttribute('aria-pressed', x === n); b.onclick = () => { $('name').value = x; anzeigen(); }; return b; }));
   $('stand').textContent = { laedt: 'Wird geladen …', live: Liste.darf === false ? 'Live für alle. Eintragen können sich nur eingeladene Mitspieler.' : 'Live für alle, die das Spiel öffnen.', weg: 'Die gemeinsame Liste ist gerade nicht erreichbar. Bis dahin zählt nur dieses Gerät.' }[Liste.zustand];
-  $('leer').hidden = !!z.length || Liste.zustand === 'laedt'; reihen($('rangliste'), z.slice(0, 50).map((e, i) => [i, e]), true); $('ordnen').hidden = !Liste.darfOrdnen || !z.length; if (!Liste.darfOrdnen || !z.length) ordnen = false;
+  $('leer').hidden = !!z.length || Liste.zustand === 'laedt'; $('ehrung').hidden = !k; if (k) { setze($('ehrname'), `Es lebe ${k.name}!`); setze($('ehrwert'), `${meter(k.cm)} hoch, Outfits im Wert von ${Konto.wert(k.id).toLocaleString('de-DE')} Katzensticks`); if (!$('liste').hidden) Laden.standbild($('ehrbild'), k.id, true); } reihen($('rangliste'), z.slice(0, 50).map((e, i) => [i, e]), true); $('ordnen').hidden = !Liste.darfOrdnen || !z.length; if (!Liste.darfOrdnen || !z.length) ordnen = false;
   $('ordnen').textContent = ordnen ? 'Fertig' : 'Einträge löschen'; if (S.bild === 'ende') auszug(); if (S.bild === 'spiel') kopf();
 }
 /* Merkt sich, ob jemand von diesem Gerät auf dem Thron saß, und meldet den Sturz genau einmal */
@@ -605,7 +641,7 @@ let ordnen = false, sicher = '';
 function reihen(ol, paare, voll) {
   const ich = Liste.schluessel(S.name || $('name').value);
   ol.replaceChildren(...paare.map(([i, e]) => {
-    const li = document.createElement('li'), [p, w, h] = ['platz', 'wer', 'wie'].map(k => { const s = document.createElement('span'); s.className = k; li.append(s); return s; }); p.textContent = i + 1; w.textContent = e.name; if (voll) { const t = document.createElement('small'); t.textContent = titel(e.cm); w.append(t); } h.textContent = meter(e.cm); if (e.id === ich) li.className = 'ich';
+    const li = document.createElement('li'), [p, w, h] = ['platz', 'wer', 'wie'].map(k => { const s = document.createElement('span'); s.className = k; li.append(s); return s; }); p.textContent = i + 1; w.textContent = e.name; if (voll) { const t = document.createElement('small'); t.textContent = titel(e.cm); w.append(t); } h.textContent = meter(e.cm); if (e.id === ich) li.className = 'ich'; if (voll && i && Konto.wert(e.id)) { const v = document.createElement('canvas'); v.className = 'trio'; w.append(v); requestAnimationFrame(() => Laden.standbild(v, e.id, false)); }
     if (voll && ordnen) { const b = document.createElement('button'); b.type = 'button'; b.textContent = sicher === e.id ? 'Wirklich?' : 'Löschen'; b.setAttribute('aria-label', `${e.name} löschen`); b.onclick = () => { if (sicher !== e.id) { sicher = e.id; anzeigen(); return; } sicher = ''; b.disabled = true; Liste.loeschen(e.id).catch(() => { $('stand').textContent = 'Löschen hat nicht geklappt. Versuch es gleich noch einmal.'; }); }; li.append(b); }
     return li;
   }));
@@ -616,7 +652,7 @@ function auszug() { const z = Liste.zeilen(), ich = z.findIndex(e => e.id === Li
 function zaehlen(cm, geknackt) {
   const h = $('endhoehe'), r = $('rang'), t0 = performance.now(), d = RUHIG.matches ? 1 : Math.min(1500, 500 + cm * .8), i = TITEL.length - 1 - TITEL.findIndex(t => cm >= t[0]); let v = -1; r.classList.remove('da'); r.textContent = titel(cm); Musik.leise(true);
   const f = () => { if (S.bild !== 'ende') return; const q = Math.min(1, (performance.now() - t0) / d), z = Math.round(cm * (1 - (1 - q) ** 3)); h.textContent = meter(z); const st = Math.floor(q * 22); if (st !== v) { v = st; if (cm) Ton.tick(1 + q * .6); } if (q < 1) return requestAnimationFrame(f);
-    h.classList.remove('bumm'); void h.offsetWidth; h.classList.add('bumm'); if (!cm) return; Ton.knall(); r.classList.add('da'); if (geknackt) { konfetti(); Gaeste.rakete(V, 8); Stimme.sag('ansager', Stimme.name(S.name) ? 'neuerkoenig' : 'rekord', () => { const n = Stimme.name(S.name); if (n && S.bild === 'ende') Stimme.sag('ansager', n); }); } else { if (cm >= 500) konfetti(); Stimme.ruf('r' + i, true); } };
+    h.classList.remove('bumm'); void h.offsetWidth; h.classList.add('bumm'); if (!cm) return; Ton.knall(); r.classList.add('da'); if (geknackt) { konfetti(); Gaeste.rakete(V, 8); Stimme.sag('ansager', Stimme.name(S.name) ? 'neuerkoenig' : 'rekord', () => { const n = Stimme.name(S.name), dann = () => { if (S.bild === 'ende' && !$('endthron').hidden && $('laden').hidden) Konto.wert(Liste.schluessel(S.name)) ? Stimme.sag('avi', 'schick') : Stimme.sag('kaya', 'nackt'); }; if (n && S.bild === 'ende') Stimme.sag('ansager', n, dann); else dann(); }); } else { if (cm >= 500) konfetti(); Stimme.ruf('r' + i, true); } };
   h.textContent = meter(0); requestAnimationFrame(f);
 }
 function ende() {
@@ -630,8 +666,8 @@ function ende() {
   if (Liste.darf === false && u.startsWith('Neuer Rekord')) u = `Damit hättest du den Rekord geknackt! ${hoch}`;
   if (koenig && koenig.id !== ich && !geknackt && S.anzahl > 0 && Liste.zustand === 'live') { Liste.angriff(koenig); const n = koenig.abgewehrt + 1; u += ` Damit hat ${koenig.name} ${n === 1 ? 'den ersten Angriff' : n + ' Angriffe'} abgewehrt.`; }
   if (geknackt && !S.krone && S.turm.length + S.boden.length) S.krone = { t: 0, x: 0, y: 130, sx: 0, sy: 130, dreh: 0, s: .5 };
-  const fuerHoehe = Math.floor(cm / 50), fuerRekord = geknackt && cm >= 100 ? 25 : 0, alle = S.sticks + fuerHoehe + fuerRekord; if (alle) Konto.plus(S.name, alle); $('ausbeute').hidden = false; $('ausbeute1').innerHTML = Laden.STICK; $('ausbeute1').append(`+${alle.toLocaleString('de-DE')} Katzensticks`); $('ausbeute2').textContent = `Du hast jetzt ${Konto.stand(S.name).toLocaleString('de-DE')}.${fuerRekord ? ' 25 davon gibt es für den Rekord.' : ''}`;
-  $('urteil').textContent = u.trim(); $('gespeichert').textContent = ''; bild('ende'); auszug(); einstellen();
+  const fuerHoehe = Math.floor(cm / 50), fuerRekord = geknackt && cm >= 100 ? 25 : 0, alle = S.sticks + fuerHoehe + fuerRekord; if (alle) Konto.plus(S.name, alle); $('ausbeute').hidden = false; $('ausbeute1').innerHTML = Laden.STICK; $('ausbeute1').append(`+${alle.toLocaleString('de-DE')} Katzensticks`); $('ausbeute2').textContent = `Du hast jetzt ${Konto.stand(S.name).toLocaleString('de-DE')}.${geknackt && cm >= 100 ? ' Mach was aus den dreien!' : ''}`; $('zumladen2').textContent = geknackt && cm >= 100 ? 'Einkleiden' : 'Zum Laden'; $('zumladen2').dataset.r = geknackt && cm >= 100 ? 'thron' : '';
+  $('urteil').textContent = u.trim(); $('gespeichert').textContent = ''; bild('ende'); auszug(); const ehre = geknackt && cm >= 100; $('endthron').hidden = !ehre; $('auszug').hidden = ehre; if (ehre) { setze($('endname'), `Es lebe ${S.name}!`); Laden.standbild($('endbild'), ich, true); } einstellen();
   if (cm > 0) { $('gespeichert').textContent = 'Wird gespeichert …'; Liste.speichern({ name: S.name, cm, katzen: S.anzahl, genau: S.genau, am: Date.now() }).then(a => { $('gespeichert').textContent = { geteilt: 'Eingetragen. Alle Mitspieler sehen deinen Turm.', schonda: `Dein Bestwert bleibt bei ${meter(Math.max(alt, cm))}.`, nurlesen: 'Dein Turm zählt nur auf diesem Gerät: Eintragen können sich eingeladene Mitspieler.', lokal: 'Gespeichert auf diesem Gerät. Die gemeinsame Liste ist hier nicht erreichbar.', fehler: 'Gerade keine Verbindung zur Liste. Dein Turm wird beim nächsten Öffnen nachgetragen.' }[a]; if (a === 'geteilt' && geknackt && S.bild === 'ende') { const t = spitze(); if (t && t.id === ich) { Liste.merk.thron = { id: t.id, name: t.name, cm: t.cm }; Liste.sichern(); $('spruchfeld').value = ''; $('spruchform').hidden = false; $('spruchform').dataset.cm = t.cm; } } anzeigen(); }); }
   $('nochmal').focus({ preventScroll: true });
 }
@@ -652,9 +688,10 @@ $('spaeter').onclick = () => { $('sturz').hidden = true; };
 $('zurueck').onclick = () => { $('sturz').hidden = true; if (gestuerzt) $('name').value = gestuerzt.name; anmelden(); };
 $('nochmal').onclick = () => { Ton.wach(); Stimme.laden(); losgehts(); }; $('wechsel').onclick = () => { S.name = ''; startbild(); $('name').value = ''; anzeigen(); $('name').focus(); };
 $('schild').onclick = () => { if (V.W < 980) listeZeigen(true); }; document.querySelectorAll('[data-liste]').forEach(b => { b.onclick = () => listeZeigen(true); }); $('listezu').onclick = () => listeZeigen(false);
-const zumLaden = (n, f) => { Ton.wach(); if (!n) { $('namehinweis').textContent = 'Erst dein Name: Die Katzensticks gehören zu ihm.'; $('namehinweis').dataset.fehlt = 1; $('name').focus(); return; } if (!Liste.merk.namen.some(x => Liste.schluessel(x) === Liste.schluessel(n))) { Liste.merk.namen = [n, ...Liste.merk.namen].slice(0, 5); } Liste.merk.name = n; Liste.sichern(); $('name').blur(); Laden.auf(n, f); };
+const zumLaden = (n, f, r) => { Ton.wach(); if (!n) { $('namehinweis').textContent = 'Erst dein Name: Die Katzensticks gehören zu ihm.'; $('namehinweis').dataset.fehlt = 1; $('name').focus(); return; } if (!Liste.merk.namen.some(x => Liste.schluessel(x) === Liste.schluessel(n))) { Liste.merk.namen = [n, ...Liste.merk.namen].slice(0, 5); } Liste.merk.name = n; Liste.sichern(); $('name').blur(); Laden.auf(n, f, r); };
 $('zumladen').onclick = () => zumLaden(Liste.sauber($('name').value) || Liste.merk.name, anzeigen);
-$('zumladen2').onclick = () => zumLaden(S.name, () => { $('ausbeute2').textContent = `Du hast jetzt ${Konto.stand(S.name).toLocaleString('de-DE')}.`; });
+$('schau').onclick = () => { const n = Liste.sauber($('name').value) || Liste.merk.name, z = schauplan[schauNr]; zumLaden(n, anzeigen, z && z[0] || 'thron'); };
+$('zumladen2').onclick = () => zumLaden(S.name, () => { $('ausbeute2').textContent = `Du hast jetzt ${Konto.stand(S.name).toLocaleString('de-DE')}.`; if (!$('endthron').hidden) Laden.standbild($('endbild'), Liste.schluessel(S.name), true); }, $('zumladen2').dataset.r);
 $('ordnen').onclick = () => { ordnen = !ordnen; sicher = ''; anzeigen(); };
 $('pauseknopf').onclick = () => pausieren(true); $('weiter').onclick = () => pausieren(false); $('aufhoeren').onclick = () => { S.pause = false; $('pause').hidden = true; if (S.hoehe > 0) { S.plan = []; S.art = S.fall = null; S.bild = 'ruhe'; ende(); } else startbild(); };
 const tonStellen = () => { const an = Liste.merk.laut; Ton.an = an; $('tonknopf').setAttribute('aria-pressed', an); $('tonknopf').setAttribute('aria-label', an ? 'Ton ausschalten' : 'Ton einschalten'); $('tonpause').textContent = an ? 'Ton ausschalten' : 'Ton einschalten'; };
