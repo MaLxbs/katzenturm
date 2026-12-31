@@ -30,11 +30,6 @@ const Joker = (() => {
     const u = el('div', 'uhr'), z = el('i'); u.append(z); z.style.animationDuration = sekunden + 's'; r.append(w); if (nein) { const b = el('button', 'passt', nein); b.type = 'button'; b.onclick = () => weg(null); r.append(b); } r.append(u); r.hidden = false; clearTimeout(uhr); uhr = setTimeout(() => weg(null), sekunden * 1000);
   }
   function weg(k) { clearTimeout(uhr); $('rettung').hidden = true; const f = fertig; fertig = null; if (f) f(k); }
-  /* Erklärung vor der allerersten Runde */
-  function erklaeren(f) {
-    const k = $('erklaer'), d = el('div', 'stkarte'), l = el('ul', 'jokerliste'); d.append(el('p', 'sttitel', 'Deine drei Joker')); for (const x of grund()) { const li = el('li'); li.append(bild(x)); const t = el('span'); t.append(el('b', '', INFO[x].name), el('small', '', INFO[x].lang)); li.append(t); l.append(li); }
-    const b = el('button', 'knopf', 'Alles klar'); b.type = 'button'; b.onclick = () => { k.hidden = true; Ton.klick(); f(); }; d.append(l, el('p', 'jokerhinweis', Liste.spiel === 'katapult' ? 'Jeder gilt einmal pro Runde. Nach jeder Landung wirst du gefragt, ob du einen einsetzen willst.' : 'Jeder gilt einmal pro Runde. Wenn es brenzlig wird, läuft alles in Zeitlupe: Dann schnell antippen!'), b); k.replaceChildren(d); k.hidden = false; b.focus({ preventScroll: true });
-  }
   /* ---- Film der letzten Sekunden, damit das Zurückspulen echt ist ---- */
   const film = { bilder: [], ab: 0, nimm(cv, t) { if (t - this.ab < .09) return; this.ab = t; let b = this.bilder.length > 24 ? this.bilder.shift() : document.createElement('canvas'); const w = 200, h = Math.round(200 * cv.height / cv.width); if (b.width !== w || b.height !== h) { b.width = w; b.height = h; } b.getContext('2d').drawImage(cv, 0, 0, w, h); this.bilder.push(b); }, leer() { this.bilder = []; } };
   function spulen(c, V, q, t) {
@@ -42,5 +37,5 @@ const Joker = (() => {
     for (let i = 0; i < 3; i++) { const y = ((t * (260 + i * 130) + i * 190) % (V.H + 80)) - 40; c.fillStyle = 'rgba(255,255,255,.2)'; c.fillRect(0, y, V.W, 22 - i * 5); for (let j = 0; j < 14; j++) { c.fillStyle = `rgba(255,255,255,${Math.random() * .8})`; c.fillRect(Math.random() * V.W, y + Math.random() * 20, 6 + Math.random() * 40, 2); } }
     c.fillStyle = '#fff'; c.font = '700 34px monospace'; c.textAlign = 'left'; c.textBaseline = 'middle'; if (t % .5 < .34) c.fillText('◀◀ ZURÜCK', 38, V.oben + 104); const s = Math.max(0, Math.floor((1 - q) * 240)); c.font = '700 22px monospace'; c.fillText(`-00:0${Math.floor(s / 100)}:${String(s % 100).padStart(2, '0')}`, 40, V.oben + 138);
   }
-  return { INFO, bild, vorrat, frage, weg, erklaeren, film, spulen, get fragt() { return !!fertig; } };
+  return { INFO, bild, grund, vorrat, frage, weg, film, spulen, get fragt() { return !!fertig; } };
 })();

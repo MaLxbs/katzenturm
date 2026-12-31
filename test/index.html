@@ -57,10 +57,10 @@ button{cursor:pointer;touch-action:manipulation}
 #leben path{fill:var(--rot);stroke:var(--tinte);stroke-width:2.4;transition:fill .3s}
 #leben .weg path{fill:#d7a900;stroke:#9a7a07}
 #leben .weg{transform:scale(.82) rotate(-10deg)}
-#ecke{position:absolute;right:10px;top:80px}
+#ecke{position:absolute;right:10px;top:80px;display:flex;gap:8px}.frage{font:400 25px/1 var(--gross);padding:0;color:var(--tinte)}
 .rund{width:44px;height:44px;border:0;border-radius:50%;padding:11px;background:var(--papier);box-shadow:0 3px 0 rgba(13,43,51,.3)}
 .rund svg{display:block;width:22px;height:22px;fill:none;stroke:var(--tinte);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
-#start .blattton{position:absolute;right:16px;top:7px}#start label{padding-right:52px;margin-bottom:12px}#tonknopf{background:var(--gelb);box-shadow:none}.rund[aria-pressed=false] .welle{display:none}.rund[aria-pressed=true] .stumm{display:none}
+#start .blattton{position:absolute;right:16px;top:7px}#start .blattfrage{position:absolute;right:68px;top:7px;background:var(--gelb);box-shadow:none}#start label{padding-right:104px;margin-bottom:12px}#tonknopf{background:var(--gelb);box-shadow:none}.rund[aria-pressed=false] .welle{display:none}.rund[aria-pressed=true] .stumm{display:none}
 #tipp{position:absolute;left:50%;bottom:62px;max-width:min(340px,calc(100% - 32px));width:max-content;transform:translateX(-50%);padding:9px 16px;border-radius:14px;background:var(--papier);text-align:center;font-weight:800;line-height:1.3;box-shadow:0 3px 0 rgba(13,43,51,.28);transition:opacity .25s;pointer-events:none}
 #tipp.aus{opacity:0}
 #noch{position:absolute;left:0;right:0;bottom:128px;width:max-content;margin:0 auto;padding:7px 18px 8px;border-radius:16px;background:var(--rot);color:#fff;font:400 31px/1.1 var(--gross);box-shadow:0 3px 0 #a82517;pointer-events:none}
@@ -92,7 +92,7 @@ button{cursor:pointer;touch-action:manipulation}
 .zitter{animation:zittern .4s}.jubel{animation:huepf .5s}
 @keyframes rein{from{transform:scale(.4) translateY(40px);opacity:0}}@keyframes leer{to{transform:scaleX(0)}}@keyframes wippe{from{rotate:-3deg}to{rotate:3deg}}@keyframes kauf{40%{transform:scale(1.12) rotate(-2deg)}to{transform:scale(1.02)}}@keyframes zittern{0%,100%{transform:none}20%,60%{transform:translateX(-10px)}40%,80%{transform:translateX(10px)}}@keyframes huepf{35%{transform:translateY(-18px) rotate(1.5deg)}}
 /* ---- Joker ---- */
-#vorrat{position:absolute;left:36px;top:80px;display:flex;flex-wrap:wrap;align-items:center;gap:5px;max-width:calc(100% - 100px);pointer-events:none}
+#vorrat{position:absolute;left:36px;top:80px;display:flex;flex-wrap:wrap;align-items:center;gap:5px;max-width:calc(100% - 152px);pointer-events:none}
 [data-bild=start] #vorrat,[data-bild=ende] #vorrat{display:none}.meme #vorrat{visibility:hidden}
 .vor{position:relative;display:grid;place-items:center;width:37px;height:37px;border-radius:11px;background:var(--papier);box-shadow:0 3px 0 rgba(13,43,51,.3)}
 .vor img{max-width:32px;max-height:32px}.vor svg{display:block;width:28px;height:28px}.vor.leer{opacity:.35;filter:grayscale(1)}
@@ -105,7 +105,7 @@ button{cursor:pointer;touch-action:manipulation}
 .rknopf img,.rknopf svg{display:block;width:52px;height:52px;object-fit:contain}.rknopf b{display:block;font:400 25px/1.05 var(--gross)}.rknopf small{display:block;font-size:15px;line-height:1.2;font-weight:800}
 .rknopf:active{transform:translateY(4px);box-shadow:0 1px 0 var(--tinte)}#rettung .uhr{margin:0;background:rgba(255,253,248,.4)}#rettung .uhr i{background:var(--gelb)}
 @keyframes pochen{to{transform:scale(1.06)}}
-#erklaer{position:absolute;inset:0;z-index:6;display:grid;align-content:safe center;justify-items:center;padding:14px;background:rgba(13,43,51,.8);overflow:auto}#erklaer .stkarte{margin:0}#erklaer .knopf{width:100%}
+#regeln{position:absolute;inset:0;z-index:8;display:grid;grid-auto-rows:max-content;align-content:safe center;justify-items:center;padding:12px;background:rgba(13,43,51,.8);overflow:auto}#regeln[hidden]{display:none}#regeln .stkarte{margin:0;padding:0 0 14px;width:min(430px,100%)}#regeln .stkarte>:not(canvas){margin-inline:15px}#regeln canvas{display:block;width:100%;height:clamp(120px,22vh,180px);border-radius:22px 22px 0 0}#regeln h2{margin-block:12px 10px;font-size:25px}#regeln .jokerliste{gap:10px;margin-block:0 11px}#regeln .jokerliste li{grid-template-columns:44px 1fr}#regeln .jokerliste svg{width:42px;height:42px}#regeln .jokerliste img{width:42px;height:42px}#regeln .jokerliste b{font-size:19px}#regeln .jokerliste small{font-size:14.500px;line-height:1.27}#regeln .jokerhinweis{margin-block:0 11px;padding:7px 11px;font-size:14px}#regeln .knopf{position:sticky;bottom:6px;width:calc(100% - 30px);box-shadow:0 5px 0 #a82517,0 6px 0 9px var(--papier)}#regeln .knopf:active{box-shadow:0 1px 0 #a82517,0 6px 0 9px var(--papier)}.rbilder{position:relative;display:block;width:44px;height:44px}.rbilder>*{position:absolute;width:27px!important;height:27px!important}.rbilder svg{width:27px!important;height:27px!important}.rbilder>:nth-child(1){left:0;top:0}.rbilder>:nth-child(2){right:-2px;top:3px}.rbilder>:nth-child(3){left:9px;bottom:-3px}#regeln .rj{margin-left:20px}#regeln .rj b{font-size:17px}#regeln .rj+.rj{margin-top:-3px}.rwahl{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-block:12px;padding:4px;border-radius:15px;background:var(--linie)}.rwahl button{min-height:44px;border:0;border-radius:12px;background:none;font:400 19px/1.1 var(--gross)}.rwahl [aria-pressed=true]{background:var(--gelb);box-shadow:0 2px 0 rgba(13,43,51,.35)}@media(max-height:660px){#regeln canvas{height:104px}#regeln h2{margin-block:8px 7px;font-size:21px}#regeln .jokerliste{gap:7px;margin-block:0 8px}#regeln .jokerliste b{font-size:17px}#regeln .jokerliste small{font-size:13.500px;line-height:1.22}}@media(max-height:480px) and (min-width:600px){#regeln .stkarte{width:min(720px,100%)}#regeln canvas{height:74px}#regeln .jokerhinweis{display:none}#regeln .jokerliste{grid-template-columns:1fr 1fr;gap:9px 18px}#regeln .rj{margin-left:0}}
 .jokerliste{display:grid;gap:12px;margin:4px 0 12px;padding:0;list-style:none}.jokerliste li{display:grid;grid-template-columns:58px 1fr;gap:12px;align-items:center}.jokerliste img,.jokerliste svg{display:block;width:56px;height:56px;object-fit:contain}.jokerliste b{display:block;font:400 21px/1.1 var(--gross)}.jokerliste small{display:block;font-size:15px;line-height:1.3;font-weight:700}.jokerhinweis{margin:0 0 14px;padding:9px 12px;border-radius:12px;background:var(--gelb);font-weight:800;line-height:1.3}
 /* ---- Station: Joker, Rad, neue Spiele ---- */
 .fjoker{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:52px;margin-top:12px;border:2.5px dashed var(--tinte);border-radius:14px;background:var(--gelb);font:400 19px/1.1 var(--gross)}.fjoker svg{display:block;width:34px;height:34px}.fjoker:disabled{opacity:.4}
@@ -155,6 +155,7 @@ button{cursor:pointer;touch-action:manipulation}
   <div id="rekord"><span>Rekord</span><b>…</b></div>
 </header>
 <div id="ecke">
+  <button class="rund frage" id="frageknopf" type="button" aria-label="Spielregeln">?</button>
   <button class="rund" id="pauseknopf" type="button" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
 </div>
 <div id="vorrat" role="img"></div>
@@ -227,7 +228,7 @@ button{cursor:pointer;touch-action:manipulation}
   <button id="antippen" type="button">Antippen!</button>
   <button class="karte" type="button" data-sp="turm"><canvas data-sp="turm" aria-hidden="true"></canvas><span class="kzeile"><b class="ktitel">Katzenturm</b><i class="kspiel">Spielen</i></span><span class="krekord"><svg viewBox="0 0 48 40" aria-hidden="true"><path d="M5 35V11l10 9 9-15 9 15 10-9v24z"/></svg><span><small class="kwas">Rekord</small><b class="kname">…</b></span><b class="kwert"></b></span></button>
   <button class="karte" type="button" data-sp="katapult"><canvas data-sp="katapult" aria-hidden="true"></canvas><span class="kzeile"><b class="ktitel">Katzapult</b><i class="kspiel">Spielen</i></span><span class="krekord"><svg viewBox="0 0 48 40" aria-hidden="true"><path d="M5 35V11l10 9 9-15 9 15 10-9v24z"/></svg><span><small class="kwas">Rekord</small><b class="kname">…</b></span><b class="kwert"></b></span></button>
-  <p class="mfuss"><button class="ladenlink" id="menueladen" type="button">Katzenladen</button><button class="rund" id="tonmenue" type="button" aria-label="Ton" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M3 9.500v5h4l5 4v-13l-5 4z"/><path class="welle" d="M16 9a4 4 0 0 1 0 6M18.700 6.300a8 8 0 0 1 0 11.4"/><path class="stumm" d="M16.500 9.500l5 5M21.500 9.500l-5 5"/></svg></button><span id="probe" hidden>Probefassung: Nichts davon zählt für das echte Spiel.</span></p>
+  <p class="mfuss"><button class="ladenlink" id="menueladen" type="button">Katzenladen</button><button class="rund frage" id="menuefrage" type="button" aria-label="Spielregeln">?</button><button class="rund" id="tonmenue" type="button" aria-label="Ton" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M3 9.500v5h4l5 4v-13l-5 4z"/><path class="welle" d="M16 9a4 4 0 0 1 0 6M18.700 6.300a8 8 0 0 1 0 11.4"/><path class="stumm" d="M16.500 9.500l5 5M21.500 9.500l-5 5"/></svg></button><span id="probe" hidden>Nur zum Testen</span></p>
 </section>
 <button id="zurmenue" class="rund" type="button" aria-label="Zurück zur Spielauswahl"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
 <section id="start" class="blatt" aria-label="Start">
@@ -238,7 +239,7 @@ button{cursor:pointer;touch-action:manipulation}
     <div id="namen" aria-label="Zuletzt an diesem Gerät"></div>
   </form>
   <p class="regel" id="regel">Tippe, und die Katze am Kran fällt. Dreimal daneben oder Turm gekippt: Schluss.</p>
-  <div class="links"><button class="ladenlink" id="zumladen" type="button">Katzenladen</button><button class="link" type="button" data-liste>Bestenliste</button><button class="link" id="albumknopf" type="button" hidden>Album</button><button class="link" id="einladen" type="button">Einladen</button><button class="rund blattton" id="tonknopf" type="button" aria-label="Ton" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M3 9.500v5h4l5 4v-13l-5 4z"/><path class="welle" d="M16 9a4 4 0 0 1 0 6M18.700 6.300a8 8 0 0 1 0 11.4"/><path class="stumm" d="M16.500 9.500l5 5M21.500 9.500l-5 5"/></svg></button></div>
+  <div class="links"><button class="ladenlink" id="zumladen" type="button">Katzenladen</button><button class="link" type="button" data-liste>Bestenliste</button><button class="link" id="albumknopf" type="button" hidden>Album</button><button class="link" id="einladen" type="button">Einladen</button><button class="rund frage blattfrage" id="startfrage" type="button" aria-label="Spielregeln">?</button><button class="rund blattton" id="tonknopf" type="button" aria-label="Ton" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M3 9.500v5h4l5 4v-13l-5 4z"/><path class="welle" d="M16 9a4 4 0 0 1 0 6M18.700 6.300a8 8 0 0 1 0 11.4"/><path class="stumm" d="M16.500 9.500l5 5M21.500 9.500l-5 5"/></svg></button></div>
 </section>
 
 <style>
@@ -323,7 +324,7 @@ button{cursor:pointer;touch-action:manipulation}
 </aside>
 <div id="sturz" hidden><img src="katzen/krone.webp" alt=""><h2 id="sturztext"></h2><p id="sturzhoehe"></p><button class="knopf" id="zurueck" type="button">Thron zurückerobern</button><button class="knopf hell" id="spaeter" type="button">Später</button></div>
 <div id="rettung" role="dialog" aria-label="Joker einsetzen" hidden></div>
-<div id="erklaer" role="dialog" aria-label="Deine Joker" hidden></div>
+<div id="regeln" role="dialog" aria-label="Spielregeln" hidden></div>
 <section id="laden" aria-label="Katzenladen" hidden>
   <header><h2>Katzenladen<small id="ladenname"></small></h2><span id="guthaben" role="status"></span><button class="rund" id="ladenfrage" type="button" aria-label="So läuft’s im Katzenladen">?</button><button class="rund" id="ladenzu" type="button" aria-label="Laden verlassen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
   <canvas id="ladenszene" role="img" aria-label="Kaya steht hinter der Theke, Maja schubst ein Glas, daneben steht das Modell."></canvas>
@@ -334,29 +335,30 @@ button{cursor:pointer;touch-action:manipulation}
 </section>
 <div id="album" role="dialog" aria-label="Schmankerl-Album" hidden></div>
 <div id="station" role="dialog" aria-label="Station" hidden></div>
-<div id="pause" hidden><h2>Pause</h2><button class="knopf" id="weiter" type="button">Weiter</button><button class="knopf hell" id="tonpause" type="button">Ton aus</button><button class="knopf hell" id="aufhoeren" type="button">Runde beenden</button></div>
+<div id="pause" hidden><h2>Pause</h2><button class="knopf" id="weiter" type="button">Weiter</button><button class="knopf hell" id="regelpause" type="button">Spielregeln</button><button class="knopf hell" id="tonpause" type="button">Ton aus</button><button class="knopf hell" id="aufhoeren" type="button">Runde beenden</button></div>
 </main>
 
-<script src="katzen/masse.js?v=2"></script>
-<script src="katzen/kostueme.js?v=2"></script>
-<script src="test/kulisse.js?v=2"></script>
-<script src="test/ton.js?v=2"></script>
-<script src="test/bestenliste.js?v=2"></script>
-<script src="test/namen.js?v=2"></script>
-<script src="test/lippen.js?v=2"></script>
-<script src="test/stimme.js?v=2"></script>
-<script src="test/musik.js?v=2"></script>
-<script src="test/fragen.js?v=2"></script>
-<script src="test/tracht.js?v=2"></script>
-<script src="test/welten.js?v=2"></script>
-<script src="test/pupse.js?v=2"></script>
-<script src="test/album.js?v=2"></script>
-<script src="test/laden.js?v=2"></script>
-<script src="test/joker.js?v=2"></script>
-<script src="test/station.js?v=2"></script>
-<script src="test/gaeste.js?v=2"></script>
-<script src="test/memes.js?v=2"></script>
-<script src="test/katapult.js?v=2"></script>
-<script src="test/spiel.js?v=2"></script>
+<script src="katzen/masse.js?v=3"></script>
+<script src="katzen/kostueme.js?v=3"></script>
+<script src="test/kulisse.js?v=3"></script>
+<script src="test/ton.js?v=3"></script>
+<script src="test/bestenliste.js?v=3"></script>
+<script src="test/namen.js?v=3"></script>
+<script src="test/lippen.js?v=3"></script>
+<script src="test/stimme.js?v=3"></script>
+<script src="test/musik.js?v=3"></script>
+<script src="test/fragen.js?v=3"></script>
+<script src="test/tracht.js?v=3"></script>
+<script src="test/welten.js?v=3"></script>
+<script src="test/pupse.js?v=3"></script>
+<script src="test/album.js?v=3"></script>
+<script src="test/laden.js?v=3"></script>
+<script src="test/joker.js?v=3"></script>
+<script src="test/regeln.js?v=3"></script>
+<script src="test/station.js?v=3"></script>
+<script src="test/gaeste.js?v=3"></script>
+<script src="test/memes.js?v=3"></script>
+<script src="test/katapult.js?v=3"></script>
+<script src="test/spiel.js?v=3"></script>
 </body>
 </html>

@@ -64,6 +64,8 @@ const Ton = (() => {
     plumps(kraft = 1) { klang('sine', [[0, 165], [.13, 52]], [[0, 0], [.005, .55 * kraft], [.17, 0]]); luft('lowpass', [[0, 900], [.09, 200]], [[0, .3 * kraft], [.1, 0]]); },
     genau(kombi) { const i = Math.max(0, Math.min(kombi - 1, LEITER.length - 3)); glocke(LEITER[i]); glocke(LEITER[i + 2], .07, .18); if (kombi > 2) glocke(LEITER[i] * 2, .14, .12); },
     herz() { [659.25, 830.6, 987.77].forEach((f, i) => glocke(f, i * .08, .2)); },
+    /* Dampfpfeife: zwei Töne, etwas Luft dazu, danach vier Auspuffschläge */
+    zug() { for (const [f, g] of [[587, .2], [740, .16], [880, .1]]) for (const [a, d] of [[0, .16], [.24, .55]]) klang('triangle', [[0, f * .94], [.05, f], [d, f], [d + .08, f * .93]], [[0, 0], [.03, g], [d, g * .85], [d + .1, 0]], a); luft('bandpass', [[0, 2400], [.8, 2000]], [[0, .16], [.7, .1], [.85, 0]], 2); for (let i = 0; i < 4; i++) luft('lowpass', [[0, 900], [.1, 250]], [[0, .5], [.11, 0]], 1, .95 + i * (.17 - i * .015)); },
     vorbei() { klang('triangle', [[0, 700], [.07, 1050]], [[0, 0], [.01, .25], [.16, 0]]); klang('triangle', [[0, 1050], [.07, 1400]], [[0, 0], [.01, .22], [.2, 0]], .09); },
     rutsch() { klang('triangle', [[0, 880], [.42, 210]], [[0, 0], [.03, .2], [.42, 0]]); },
     schirm() { klang('sine', [[0, 260], [.09, 820]], [[0, 0], [.01, .3], [.12, 0]]); },
