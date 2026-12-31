@@ -215,7 +215,7 @@ function katStation(m, art, BOOST, SAB, fertig) {
     $('ecke').hidden = false; vorher = performance.now(); if (benutzt) S.joker.frage--; let l = b ? [b] : []; if (b === 'tuete') { const a = Object.keys(BOOST).filter(x => x !== 'tuete'), n = Math.floor(Math.random() * a.length); l = [a.splice(n, 1)[0], a[Math.floor(Math.random() * a.length)]]; }
     if (b) { stick(5, F.kx, 60); S.blitz = .7; Ton.knall(); const t = l.map(x => BOOST[x][0]).join(' + ') + '!'; wort(t, F.kx, 170, Math.min(34, 620 / t.length), ROT, l.length > 1 ? 2.6 : 1.8); Stimme.ruf('f_b_' + b, true); }
     if (sab) { S.ruck = 8; Ton.boom(); wort(SAB[sab][0] + '!', F.kx, 170, 32, ROT, 1.8); } kopf(); fertig(l, sab || '');
-  }, { BOOST, SAB, vorn: 'f_' });
+  }, { BOOST, SAB, vorn: 'f_', flug: true });
 }
 function boosten(b) {
   if (b === 'xxl') S.xxl = 1; if (b === 'zeit') S.langsam = 6; if (b === 'kleber') S.kleber = 4; if (b === 'express') S.express = 3; if (b === 'minze') rausch(7); if (b === 'leben') { S.leben = Math.min(3, S.leben + 1); Ton.herz(); kopf(); }

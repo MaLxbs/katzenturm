@@ -63,5 +63,5 @@ const Regeln = (() => {
     if (u > los - .35 && u < los + .5) finger(g, W * .82, H * .62 + (u < los ? (los - u) * 40 * k : 0), k * .62, u > los ? Math.max(0, 1 - (u - los) * 2) : 0); const s = u < los - .3 ? 'Die Katze pendelt …' : u < los + .45 ? 'Tippen!' : erste ? 'Sitzt!' : 'Daneben: ein Leben weg'; schrift(g, s, W * .5, H - 13 * k, 19 * k, s === 'Sitzt!' ? '#ffcf2b' : '#fffdf8');
     if (!erste && u > los + .45) { const q = Math.min(1, (u - los - .45) / .5); g.save(); g.translate(cx + w(los) - 22 * f, boden - 46 * f - q * 16 * k); g.scale(k * .55, k * .55); g.globalAlpha = 1 - Math.max(0, q - .6) * 1.500; g.fillStyle = '#e8412f'; g.strokeStyle = T; g.lineWidth = 4; for (const e of [-1, 1]) { g.save(); g.translate(e * q * 9, 0); g.rotate(e * q * .4); g.beginPath(); g.moveTo(0, 18); g.bezierCurveTo(e * 34, -2, e * 16, -26, 0, -10); g.closePath(); g.fill(); g.stroke(); g.restore(); } g.restore(); }
   }
-  return { zeig, schliessen, binden, get offen() { return offen; } };
+  return { zeig, schliessen, binden, katze, get offen() { return offen; } };
 })();

@@ -120,6 +120,10 @@ const Ton = (() => {
     schuss() { klang('triangle', [[0, 720], [.05, 180], [.2, 90]], [[0, .6], [.2, 0]]); luft('bandpass', [[0, 600], [.1, 3600], [.5, 700]], [[0, 0], [.03, .95], [.5, 0]], 1.1); klang('sine', [[0, 200], [.15, 60]], [[0, 1], [.2, 0]]); },
     schlitter() { luft('highpass', [[0, 1800], [.3, 900]], [[0, 0], [.03, .22], [.3, 0]], .8); },
     platsch() { luft('lowpass', [[0, 4800], [.2, 900], [.6, 300]], [[0, .95], [.18, .5], [.6, 0]]); for (let i = 0; i < 7; i++) klang('sine', [[0, 500 + Math.random() * 700], [.06, 1100 + Math.random() * 900]], [[0, 0], [.01, .11], [.07, 0]], .1 + i * .05); },
+    /* Kettentreffer spielen den Refrain weiter, Ton für Ton: Wer trifft, hört das Lied */
+    melodie(n) { const m = [76, 76, 79, 83, 83, 76, 76, 79, 84, 83, 83, 83, 81, 79, 81, 78, 74][(n - 1) % 17], f = 440 * 2 ** ((m - 69) / 12); glocke(f, 0, .27); glocke(f / 2, .01, .12); if (n > 4) klang('square', [[0, f / 2]], [[0, 0], [.01, .06], [.16, 0]], .03); },
+    /* Ka-tza-pult! als Fanfare für den perfekten Abschuss */
+    motiv() { [[76, 0, .1], [76, .115, .1], [79, .23, .42]].forEach(([m, w, d]) => { const f = 440 * 2 ** ((m - 69) / 12); klang('sawtooth', [[0, f]], [[0, 0], [.012, .11], [d, .07], [d + .12, 0]], w); klang('square', [[0, f / 2]], [[0, 0], [.012, .05], [d, .03], [d + .1, 0]], w); glocke(f * 2, w, .1); }); },
     kette(n) { const i = Math.min(n - 1, LEITER.length - 1); glocke(LEITER[i], 0, .26); if (n > 2) glocke(LEITER[Math.max(0, i - 2)], .05, .15); if (n > 4) klang('square', [[0, LEITER[i] / 2]], [[0, 0], [.01, .08], [.16, 0]], .03); },
     gurr() { klang('sine', [[0, 330], [.08, 430], [.2, 310], [.3, 420], [.42, 290]], [[0, 0], [.03, .3], [.16, .1], [.24, .3], [.42, 0]]); luft('bandpass', [[0, 2200], [.2, 3600]], [[0, .35], [.2, 0]]); },
     plopp() { klang('sine', [[0, 420], [.05, 1300]], [[0, .4], [.06, 0]]); luft('highpass', [[0, 3000], [.05, 6000]], [[0, .4], [.05, 0]]); },

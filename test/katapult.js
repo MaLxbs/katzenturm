@@ -69,9 +69,9 @@ const Katapult = (() => {
   const punkt = e => { const r = o.cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; return S.kopfW > 1.5 ? [V.W - x, V.H - y] : [x, y]; };
   function druck(e) { if (!K) return; if (K.ph === 'zielen') { const [x, y] = punkt(e); K.zug = { sx: x, sy: y, x, y, t0: S.zeit, id: e.pointerId }; Ton.gummi(0); } else { if (K.ph === 'flug' && K.saft >= 1) { const [x, y] = punkt(e), [a, b] = knopfort(); if (Math.hypot(x - a, y - b) < 58) return karacho(); } tippen(); } }
   function tippen() { if (!K) return; if (K.ph === 'flug') return K.halt ? absprung() : K.adler ? abwurf() : pupsen(); if (['gelandet', 'zurueck'].includes(K.ph)) S.eile = true; }
-  function bewegt(e) { if (!K || !K.zug || K.zug.taste) return; const z = K.zug, vor = kraft().p; [z.x, z.y] = punkt(e); const p = kraft().p; if (Math.floor(p * 12) !== Math.floor(vor * 12)) Ton.gummi(p); }
+  function bewegt(e) { if (!K || !K.zug || K.zug.taste) return; const z = K.zug, vor = kraft().p; [z.x, z.y] = punkt(e); const p = kraft().p; if (Math.floor(p * 12) !== Math.floor(vor * 12)) Ton.gummi(p); Musik.spannen(p); }
   function los(e) {
-    if (!K || !K.zug || K.ph !== 'zielen') return; const z = K.zug, { p, w } = kraft(); K.zug = null; if (p >= .12) return abschuss(p, w); if (e && e.type === 'pointercancel') return;
+    if (!K || !K.zug || K.ph !== 'zielen') return; const z = K.zug, { p, w } = kraft(); K.zug = null; Musik.spannen(0); if (p >= .12) return abschuss(p, w); if (e && e.type === 'pointercancel') return;
     /* nur getippt: wartende Katze nach vorn holen */
     for (let i = K.nr + 1; i < 3; i++) { const [x, y] = platz(i); if (Math.abs(z.x - X(x)) < 34 * F.k && z.y < Y(y) + 14 && z.y > Y(y + 60)) { [K.reihe[K.nr], K.reihe[i]] = [K.reihe[i], K.reihe[K.nr]]; Ton.kostuem(); vorbereiten(); return; } }
     o.sagen('Zieh die Katze nach hinten und lass los!', 3);
@@ -86,7 +86,7 @@ const Katapult = (() => {
   const tempo = p => (250 + 410 * p) * WERTE[K.q.art].v;
   const beutel = (p, w) => { const h = K && K.sab === 'schwer' ? 30 : 47; return [-Math.cos(w) * p * 40, h - Math.sin(w) * p * (h > 40 ? 34 : 24)]; };
   function abschuss(p, w) {
-    const q = K.q, gut = K.sicher !== undefined ? K.sicher : p > .8 && golden(), v = tempo(p) * (gut ? 1.14 : 1); [q.x, q.y] = beutel(p, w); q.vx = Math.cos(w) * v; q.vy = Math.sin(w) * v; q.t = 0; q.vd = 0; K.ph = 'flug'; K.t = 0; K.gut = gut; K.spur = []; S.tippBis = 0; Ton.schuss(); Ton.flitz(); Ton.miau(q.art, 'fall', .05, .8); S.ruck = 7 + p * 6; S.zoom = .1 * p; o.ring(0, 50, gut ? o.GELB : '#fff', 1.4); o.fell(q.art, 0, 50, 8);
+    const q = K.q, gut = K.sicher !== undefined ? K.sicher : p > .8 && golden(), v = tempo(p) * (gut ? 1.14 : 1); [q.x, q.y] = beutel(p, w); q.vx = Math.cos(w) * v; q.vy = Math.sin(w) * v; q.t = 0; q.vd = 0; K.ph = 'flug'; K.t = 0; K.gut = gut; K.spur = []; S.tippBis = 0; Ton.schuss(); Ton.flitz(); Musik.drop(); if (gut) Ton.motiv(); Ton.miau(q.art, 'fall', .05, .8); S.ruck = 7 + p * 6; S.zoom = .1 * p; o.ring(0, 50, gut ? o.GELB : '#fff', 1.4); o.fell(q.art, 0, 50, 8);
     if (gut) { zaehl('perfekt'); S.blitz = .7; o.wort('PERFEKT!', 70, 120, 46, '#e08a00', 1.2); Ton.glanz(); ruf('perfekt', true); } else if (Math.random() < .5) ruf('juhu_' + q.art, false, 'flug');
     if (!S.gesagt.pups) { S.gesagt.pups = 1; o.sagen(`${o.MAUS ? 'Klicken' : 'Tippen'} heißt pupsen: Das gibt neuen Schwung!`, 2.6); }
   }
@@ -192,7 +192,7 @@ const Katapult = (() => {
   function treffer(d, a, q, W) {
     zaehl(d.art); if (a.schlecht && (q.f > 1.500 || K.kar)) { d.kaputt = 1; q.vx *= .970; if (!K.ritt) q.vy = Math.max(q.vy, 160); Ton.rums(); S.ruck = 10; o.wort('Platt!', q.x, 90, 30, o.ROT, .8); truemmer(d); return; }
     if (K.kar && !['fund', 'geld', 'ring', 'maus'].includes(d.art)) { d.kaputt = !d.y; if (!d.y) truemmer(d); Ton.rums(); return; } if (K.ritt && (a.schlecht || !d.y)) { d.t = a.schlecht ? -1 : 0; return; } if (d.art === 'fund') { finden(d); return; } q.roll = false; q.v = -5; q.vd = a.schlecht ? 9 : Math.min(13, q.vx / 40); a.tu(q, W.bonus, d); if (a.schlecht) { if (d.art !== 'karton' || !d.kaputt) K.kombi = 0; return; }
-    K.kombi++; fuellen(d.art === 'ring' ? .07 : d.art === 'chili' ? .3 : .13 + Math.min(.1, K.kombi * .012)); hoechst('kombi', K.kombi); Ton.kette(K.kombi); S.zoom = Math.max(S.zoom, .03 + Math.min(.09, K.kombi * .015)); if (K.kombi > 1) { const n = K.kombi, t = { 3: 'Läuft bei ihr!', 4: 'Viererkette!', 5: 'Katzenkarussell!', 6: 'Hört die mal auf?', 7: 'Flipperkatze!', 9: 'WAHNSINN!' }[n]; o.wort(t || `${n}er-Kette`, q.x + 20, q.y + 84, Math.min(40, 20 + n * 3), n > 4 ? o.ROT : '#e08a00', t ? 1.300 : .8); if (n === 3) ruf('laeuft'); if (n === 5) ruf('karussell', true); if (n === 7) { ruf('flipper', true); S.blitz = .6; o.konfetti(); } }
+    K.kombi++; fuellen(d.art === 'ring' ? .07 : d.art === 'chili' ? .3 : .13 + Math.min(.1, K.kombi * .012)); hoechst('kombi', K.kombi); Musik.stueck === 'flug' ? Ton.melodie(K.kombi) : Ton.kette(K.kombi); S.zoom = Math.max(S.zoom, .03 + Math.min(.09, K.kombi * .015)); if (K.kombi > 1) { const n = K.kombi, t = { 3: 'Läuft bei ihr!', 4: 'Viererkette!', 5: 'Katzenkarussell!', 6: 'Hört die mal auf?', 7: 'Flipperkatze!', 9: 'WAHNSINN!' }[n]; o.wort(t || `${n}er-Kette`, q.x + 20, q.y + 84, Math.min(40, 20 + n * 3), n > 4 ? o.ROT : '#e08a00', t ? 1.300 : .8); if (n === 3) ruf('laeuft'); if (n === 5) ruf('karussell', true); if (n === 7) { ruf('flipper', true); S.blitz = .6; o.konfetti(); } }
   }
 
   /* =============== Landung, Joker, Wunder =============== */
@@ -230,7 +230,7 @@ const Katapult = (() => {
     K.ph = 'warten'; K.t = 0; const m = K.fluege[K.nr].m, dann = () => { K.nr++; K.fertig = 0; if (K.nr >= 3) { S.bild = 'ruhe'; o.schluss(); return; } o.station(Math.round(K.summe), K.reihe[K.nr], BOOST, SAB, (l, sab) => { K.boost = l; K.sab = sab; zurueck(); }); };
     if (K.nr < 2 && !K.gm && Math.random() < .2 && (K.gm = 1) && Meme.zeig(Meme.wahl(m < 45 ? ['pinguin', 'erwartung', 'haeh', 'jelegen', 'noe', 'fertig'] : ['schoen', 'allesgut', 'traurig', 'haeh', 'fehler']), { art: K.q.art }, dann)) return; dann();
   }
-  function zurueck() { K.ph = 'zurueck'; K.t = 0; K.von = F.kx; Ton.spulen(.8); }
+  function zurueck() { K.ph = 'zurueck'; K.t = 0; K.von = F.kx; Ton.spulen(.8); Musik.ruhig(); }
 
   /* =============== Rekordjagd =============== */
   const stelle = cm => (cm / 10 - K.summe) / K.faktor * M;

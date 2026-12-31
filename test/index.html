@@ -86,6 +86,7 @@ button{cursor:pointer;touch-action:manipulation}
 .maus{position:absolute;width:23%;max-width:88px;min-width:64px;padding:6px;border:0;background:none;animation:rein .16s both,wippe .24s ease-in-out infinite alternate}.maus svg{display:block;width:100%}.maus.platt{animation:none;transform:scale(1.35,.2);transition:transform .1s}
 .stand{margin:10px 0 0;font:400 22px/1 var(--gross);text-align:center}
 .feld.tisch{background:linear-gradient(#5b8fd6 62%,#8a5a34 62%)}.becher,.versteck{position:absolute;bottom:18%;left:calc(4% + var(--p)*32%);width:28%}.becher{padding:0;border:0;background:none;transition:left var(--d,300ms) ease-in-out,transform .25s}.becher svg{display:block;width:100%}.becher.hoch{transform:translateY(-62%) rotate(-7deg)}.versteck{width:20%;margin-left:4%}.feld.waehl .becher{animation:wippe .5s ease-in-out infinite alternate}
+.cfeld{height:min(300px,46vh);background:#9fdcf8;touch-action:none;user-select:none;-webkit-user-select:none}.cfeld canvas{display:block;width:100%;height:100%}.paar,.duell{grid-template-columns:1fr 1fr}.paar .antwort,.duell .antwort{min-height:86px;padding:10px;text-align:center;font:400 22px/1.15 var(--gross);overflow-wrap:anywhere}.paar .antwort:first-child{background:#c6ecb6}.paar .antwort:last-child{background:#ffc9bd}.duell{position:relative;gap:34px}.duell::after{content:"oder";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-8deg);padding:3px 9px;border-radius:10px;background:var(--rot);color:#fff;font:400 15px/1.2 var(--gross)}.stinfo{margin:12px 0 0;padding:8px 12px;border-radius:12px;background:var(--gelb);font-weight:800;line-height:1.3;text-align:center}.schaetz{margin:0;text-align:center;font:400 38px/1.1 var(--gross);color:var(--rot);font-variant-numeric:tabular-nums}.schaetzbahn{position:relative;height:56px;margin:6px 14px 10px}.schaetzbahn input{position:absolute;inset:0;z-index:2;width:calc(100% + 34px);height:56px;margin:0 -17px;appearance:none;-webkit-appearance:none;background:none;touch-action:none}.schaetzbahn::before{content:"";position:absolute;left:-6px;right:-6px;top:20px;height:16px;border-radius:9px;background:#e3ddd0}.schaetzbahn input::-webkit-slider-thumb{-webkit-appearance:none;width:38px;height:38px;border:3px solid var(--tinte);border-radius:50%;background:var(--rot);box-shadow:0 3px 0 rgba(13,43,51,.4)}.schaetzbahn input::-moz-range-thumb{width:34px;height:34px;border:3px solid var(--tinte);border-radius:50%;background:var(--rot)}.band0{position:absolute;top:20px;height:16px;z-index:1;border-radius:9px;background:var(--gelb)}.band0.hinweis{background:#8fd67a}.marke{position:absolute;top:8px;z-index:3;width:6px;height:40px;margin-left:-3px;border-radius:3px;background:var(--tinte)}.schaetzbahn~.knopf{width:100%}
 .feld.warte{background:#e8412f}.feld.jetzt{background:#46a072}.flaeche{position:absolute;inset:0;display:grid;align-content:center;justify-items:center;gap:8px;border:0;background:none;color:#fff;font:400 34px/1 var(--gross)}.flaeche svg{width:70%}
 #rang{position:absolute;right:12px;top:8px;max-width:40%;padding:5px 10px;text-align:center;border:3px solid var(--tinte);border-radius:12px;background:var(--gelb);font:400 15px/1.15 var(--gross);opacity:0;transform:rotate(5deg)}#rang.da{animation:stempel .38s cubic-bezier(.3,1.6,.5,1) forwards}#endhoehe.bumm{animation:bumm .4s}
 @keyframes stempel{0%{opacity:0;transform:scale(3.2) rotate(-18deg)}60%{opacity:1}100%{opacity:1;transform:rotate(5deg)}}@keyframes bumm{35%{transform:scale(1.18)}}
@@ -338,27 +339,29 @@ button{cursor:pointer;touch-action:manipulation}
 <div id="pause" hidden><h2>Pause</h2><button class="knopf" id="weiter" type="button">Weiter</button><button class="knopf hell" id="regelpause" type="button">Spielregeln</button><button class="knopf hell" id="tonpause" type="button">Ton aus</button><button class="knopf hell" id="aufhoeren" type="button">Runde beenden</button></div>
 </main>
 
-<script src="katzen/masse.js?v=3"></script>
-<script src="katzen/kostueme.js?v=3"></script>
-<script src="test/kulisse.js?v=3"></script>
-<script src="test/ton.js?v=3"></script>
-<script src="test/bestenliste.js?v=3"></script>
-<script src="test/namen.js?v=3"></script>
-<script src="test/lippen.js?v=3"></script>
-<script src="test/stimme.js?v=3"></script>
-<script src="test/musik.js?v=3"></script>
-<script src="test/fragen.js?v=3"></script>
-<script src="test/tracht.js?v=3"></script>
-<script src="test/welten.js?v=3"></script>
-<script src="test/pupse.js?v=3"></script>
-<script src="test/album.js?v=3"></script>
-<script src="test/laden.js?v=3"></script>
-<script src="test/joker.js?v=3"></script>
-<script src="test/regeln.js?v=3"></script>
-<script src="test/station.js?v=3"></script>
-<script src="test/gaeste.js?v=3"></script>
-<script src="test/memes.js?v=3"></script>
-<script src="test/katapult.js?v=3"></script>
-<script src="test/spiel.js?v=3"></script>
+<script src="katzen/masse.js?v=4"></script>
+<script src="katzen/kostueme.js?v=4"></script>
+<script src="test/kulisse.js?v=4"></script>
+<script src="test/ton.js?v=4"></script>
+<script src="test/bestenliste.js?v=4"></script>
+<script src="test/namen.js?v=4"></script>
+<script src="test/lippen.js?v=4"></script>
+<script src="test/stimme.js?v=4"></script>
+<script src="test/musik.js?v=4"></script>
+<script src="test/fragen.js?v=4"></script>
+<script src="test/tracht.js?v=4"></script>
+<script src="test/welten.js?v=4"></script>
+<script src="test/pupse.js?v=4"></script>
+<script src="test/album.js?v=4"></script>
+<script src="test/laden.js?v=4"></script>
+<script src="test/joker.js?v=4"></script>
+<script src="test/regeln.js?v=4"></script>
+<script src="test/flugfragen.js?v=4"></script>
+<script src="test/flugspiele.js?v=4"></script>
+<script src="test/station.js?v=4"></script>
+<script src="test/gaeste.js?v=4"></script>
+<script src="test/memes.js?v=4"></script>
+<script src="test/katapult.js?v=4"></script>
+<script src="test/spiel.js?v=4"></script>
 </body>
 </html>

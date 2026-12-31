@@ -6,12 +6,13 @@ const Musik = (() => {
   const VOR = .3, takte = (n, bpm) => n * 240 / bpm;
   const STUECKE = {
     turm: { name: 'Stapel, stapel, Katzenturm', takt: 120, l: 64, ref: 32, sp: ['basis', 'voll', 'gesang'] },
-    flug: { name: 'Flieg, Katze, flieg', takt: 140, l: takte(32, 140), ref: takte(8, 140), sp: ['flug-a', 'flug-b', 'flug-g'], laut: 1.12 },
+    /* Aufbau: 0-8 gepfiffen fürs Zielen, 8-16 Refrain, 16-24 Strophe, 24-32 Refrain mit anderem Text. drop: Einsätze, in die der Abschuss springt */
+    flug: { name: 'Einmal noch', takt: 130, l: takte(32, 130), ref: takte(8, 130), drop: [takte(8, 130), takte(24, 130)], sp: ['kata-a', 'kata-b', 'kata-g'], laut: 1.120, redet: .27 },
     menue: { name: 'Avi, Kaya, Maja', takt: 126, l: takte(24, 126), ref: 0, sp: ['menue-a', 'menue-b', 'menue-g'], laut: 1.12 },
     s1: { takt: 152, l: takte(16, 152), ref: 0, sp: ['bit-a', 'bit-b'], laut: .72 }, s2: { takt: 172, l: takte(24, 172), ref: 0, sp: ['surf-a', 'surf-b'], laut: .85 },
     s3: { takt: 134, l: takte(16, 134), ref: 0, sp: ['techno-a', 'techno-b'], laut: .85 }, s4: { takt: 112, l: takte(16, 112), ref: 0, sp: ['jazz-a', 'jazz-b'], laut: .85 },
   };
-  const roh = {}, G = [], Q = []; let stk = 'turm', puffer = [], ac = null, aus = null, sieb = null, still = true, bereit = false, marke = 0, start = 0, rate = 1, lage = 0, stufe = 0, rausch = false, finale = false, zeitlupe = false, leise = false, uhr = 0, probt = null, wecker = 0;
+  const roh = {}, G = [], Q = []; let stk = 'turm', puffer = [], ac = null, aus = null, sieb = null, still = true, bereit = false, marke = 0, start = 0, rate = 1, lage = 0, stufe = 0, rausch = false, finale = false, zeitlupe = false, leise = false, uhr = 0, probt = null, wecker = 0, spann = 0, einsatz = 0;
   const holen = n => roh[n] || (roh[n] = fetch(`musik/${n}.mp3`).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).catch(() => { roh[n] = null; return null; })), laden = (id = stk) => Promise.all(STUECKE[id].sp.map(holen));
   async function dekodieren(ab = 0) {
     const meins = ++marke, l = await laden(stk); if (meins !== marke) return false;
@@ -22,10 +23,11 @@ const Musik = (() => {
   const stoppen = () => { for (const q of Q) { try { q && q.stop(); } catch { /* lief nicht */ } } Q.length = 0; };
   const setz = (p, z, t = .12) => p.setTargetAtTime(z, ac.currentTime, t);
   function lauf() {
-    if (!ac || ac.state !== 'running') return; const redet = Stimme.spricht || Meme.voll, laut = (still ? 0 : probt ? .6 : leise ? .16 : redet ? .13 : rausch ? .62 : .46) * (STUECKE[stk].laut || 1); setz(aus.gain, laut, still ? .18 : redet ? .06 : .2); if (!bereit || still || !Q[0]) { if (still && Q[0] && aus.gain.value < .004) stoppen(); return; }
-    setz(G[0].gain, 1); setz(G[1].gain, probt ? 1 : rausch ? 1.15 : [0, .45, .8, 1][stufe], .5); setz(G[2].gain, 1.05); setz(sieb.frequency, finale && !probt ? 420 : 18000, finale ? .5 : .04);
+    if (!ac || ac.state !== 'running') return; const redet = Stimme.spricht || Meme.voll, laut = (still ? 0 : probt ? .6 : leise ? .16 : redet ? STUECKE[stk].redet || .13 : rausch ? .62 : .46) * (STUECKE[stk].laut || 1); setz(aus.gain, laut, still ? .18 : redet ? .06 : .2); if (!bereit || still || !Q[0]) { if (still && Q[0] && aus.gain.value < .004) stoppen(); return; }
+    setz(G[0].gain, 1); setz(G[1].gain, (probt ? 1 : rausch ? 1.15 : [0, .45, .8, 1][stufe]) * (1 - spann * .7), spann ? .08 : frisch() ? .02 : .5); setz(G[2].gain, 1.05); setz(sieb.frequency, finale && !probt ? 420 : 18000 * .022 ** spann, finale ? .5 : spann ? .07 : .03);
     const r = probt ? 1 : zeitlupe ? .42 : rausch ? 1.12 : 1 + Math.min(.09, stufe * .03), t = ac.currentTime; lage = (lage + (t - uhr) * rate) % STUECKE[stk].l; uhr = t; if (Math.abs(r - rate) > .002) { rate += (r - rate) * (zeitlupe ? .5 : .22); for (const q of Q) if (q) q.playbackRate.setValueAtTime(rate, t); }
   }
+  const frisch = () => ac.currentTime - start < 1;
   /* anderes Lied auflegen; das alte wird aus dem Speicher geworfen */
   function waehle(id, ab = 0) { if (!STUECKE[id] || id === stk) return; stk = id; marke++; bereit = false; puffer = []; if (!ac) return; stoppen(); aus.gain.cancelScheduledValues(ac.currentTime); aus.gain.value = 0; if (!still) dekodieren(ab); }
   function bauen() { if (ac) return; ac = Ton.ac; aus = ac.createGain(); aus.gain.value = 0; sieb = ac.createBiquadFilter(); sieb.type = 'lowpass'; sieb.frequency.value = 18000; sieb.connect(aus); aus.connect(Ton.ziel); for (let i = 0; i < 3; i++) { G[i] = ac.createGain(); G[i].gain.value = i === 1 ? 0 : 1; G[i].connect(sieb); } setInterval(lauf, 60); }
@@ -37,7 +39,12 @@ const Musik = (() => {
     leise(an) { leise = an; }, aus() { if (probt) probeEnde(); still = true; rausch = finale = false; },
     setze(z, r, f, l) { stufe = z; rausch = r; finale = f; zeitlupe = l; },
     /* gleich beim Refrain einsteigen, zum Beispiel beim neuen Rekord */
-    refrain() { if (bereit && !still && Q[0]) spielen(STUECKE[stk].ref); },
+    refrain() { if (bereit && !still && Q[0] && !(STUECKE[stk].drop && STUECKE[stk].drop.some(d => lage > d - .3 && lage < d + 9))) spielen(STUECKE[stk].ref); },
+    /* Katzapult: Beim Ziehen wird die Musik dumpf (p von 0 bis 1), beim Loslassen springt sie voll in den Refrain, abwechselnd in den einen und den anderen */
+    spannen(p) { spann = Math.max(0, Math.min(1, p)); },
+    drop() { spann = 0; const d = STUECKE[stk].drop; if (!d || !bereit || still || probt || !Q[0]) return; einsatz = (einsatz + 1) % d.length; sieb.frequency.cancelScheduledValues(ac.currentTime); sieb.frequency.value = 18000; spielen(d[einsatz] - .1); },
+    /* zurück zum ruhigen Teil fürs nächste Zielen; das Spulgeräusch deckt den Sprung zu */
+    ruhig() { spann = 0; if (STUECKE[stk].drop && bereit && !still && !probt && Q[0] && lage > 3) spielen(0); },
     /* Hörprobe im Laden: ein paar Sekunden vom Ohrwurm, dann läuft wieder, was vorher lief */
     probe(id, s = 9, fertig = () => {}) { if (!Ton.wach()) return false; bauen(); const vor = probt ? probt.vor : stk, war = probt ? probt.still : still, alt = probt; clearTimeout(wecker); probt = { id, vor, still: war, fertig }; if (alt) alt.fertig(); still = false; const ref = STUECKE[id].ref, los = () => { if (probt && probt.id === id) wecker = setTimeout(probeEnde, s * 1000); }; if (id === stk && bereit) { spielen(ref); los(); } else { stk = id; bereit = false; puffer = []; stoppen(); aus.gain.value = 0; dekodieren(ref).then(ok => { if (ok) los(); else if (probt && probt.id === id && stk === id) probeEnde(); }); } return true; },
     stop: probeEnde, get probt() { return probt ? probt.id : ''; }, get spielt() { return !!probt && bereit; },

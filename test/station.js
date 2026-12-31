@@ -30,7 +30,7 @@ const Station = (() => {
   const SPIELE = { maus, becher, gurke, suche, schnurren, melodie, stopp };
   /* fj: Frage-Joker übrig; fertig(boost, sabotage, jokerBenutzt) */
   function start(meter, leben, fj, fertig, eigene = EIGEN) {
-    W = eigene; offen = true; ende = fertig; hilfe = fj; benutzt = false; $('station').hidden = false; Ton.tusch(); const alle = ['frage', 'frage', 'frage', 'frage', ...Object.keys(SPIELE)].filter(n => n === 'frage' ? letzte[0] !== 'frage' || letzte[1] !== 'frage' : !letzte.slice(0, 3).includes(n)); const n = art === -1 ? alle[Math.floor(Math.random() * alle.length)] : art; art = -1; letzte.unshift(n); letzte.length = Math.min(4, letzte.length); (n === 'frage' ? frage : SPIELE[n])(meter, leben);
+    W = eigene; offen = true; ende = fertig; hilfe = fj; benutzt = false; $('station').hidden = false; Ton.tusch(); if (W.flug) { const n = art === -1 ? Flugspiele.naechstes() : art; art = -1; Flugspiele.starten(n, { el, karte, uhr, bald, weg, bild, misch, joker: jokerknopf, geschafft: (k, t) => geschafft(k, leben, t), daneben }); return; } const alle = ['frage', 'frage', 'frage', 'frage', ...Object.keys(SPIELE)].filter(n => n === 'frage' ? letzte[0] !== 'frage' || letzte[1] !== 'frage' : !letzte.slice(0, 3).includes(n)); const n = art === -1 ? alle[Math.floor(Math.random() * alle.length)] : art; art = -1; letzte.unshift(n); letzte.length = Math.min(4, letzte.length); (n === 'frage' ? frage : SPIELE[n])(meter, leben);
   }
   function schluss(b, sab = '') { weg(); offen = false; $('station').hidden = true; $('station').replaceChildren(); Stimme.still(); const f = ende; ende = null; if (f) f(b, sab, benutzt); }
 
@@ -41,6 +41,10 @@ const Station = (() => {
     for (const t of misch([r, a, b])) { const x = el('button', 'antwort', t); x.type = 'button'; x.onclick = () => auf(x, t === r); l.append(x); } k.append(l);
     if (hilfe) { const j = el('button', 'fjoker'); j.type = 'button'; j.append(Joker.bild('frage'), el('span', '', 'Joker: Maja fragen')); j.onclick = () => { if (zu) return; hilfe = 0; benutzt = true; weg(); u.classList.add('halt'); j.disabled = true; const m = bild('maja', 'schubser'); k.append(m); Ton.flitz(); Stimme.sag('station', 'fjoker'); [...l.children].filter(x => x.textContent !== r).forEach((x, i) => bald(520 + i * 520, () => { x.disabled = true; x.classList.add('runter'); Ton.zisch(); bald(330, () => Ton.plumps(.6)); })); bald(1900, () => { m.classList.add('fertig'); }); }; k.append(j); }
     const u = uhr(k, 16, () => auf(null, false)); Stimme.sag('ansager', 'frage', () => { if (!zu) Stimme.sag('avi', 'f' + nr); });
+  }
+  /* Frage-Joker: Maja kommt ins Bild geschossen; was sie dann anstellt, sagt die Frage selbst */
+  function jokerknopf(k, tun) {
+    if (!hilfe) return; const j = el('button', 'fjoker'); j.type = 'button'; j.append(Joker.bild('frage'), el('span', '', 'Joker: Maja fragen')); j.onclick = () => { hilfe = 0; benutzt = true; weg(); j.disabled = true; const m = bild('maja', 'schubser'); k.append(m); Ton.flitz(); Stimme.sag('station', 'fjoker'); tun(); bald(1900, () => m.classList.add('fertig')); }; k.append(j);
   }
   function daneben(k, ton) { k.classList.add('zitter'); Ton.troete(); bald(250, () => Stimme.sag('ansager', ton)); k.append(el('p', 'stfolge', ton === 'falsch' ? 'Leider falsch!' : ton === 'zeit' ? 'Zu langsam!' : 'Das war wohl nix!')); bald(ton === 'falsch' ? 1900 : 1500, rad); }
   /* Verloren: Das Glücksrad sucht die Sabotage aus */
