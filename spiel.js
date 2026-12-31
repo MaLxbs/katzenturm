@@ -324,7 +324,7 @@ function daneben(a, d) {
   S.weg.push({ art: a.art, kost: a.kost, flip: a.flip, x: a.x, y: a.y, vx: streift ? s * 70 : s * 12, vy: streift ? 105 : -a.vy * .45, dreh: a.dreh, w: streift ? s * 3.4 : s * 1.2, t: 0 });
   wort(S.leben ? ['Daneben!', 'Abgerutscht!', 'Hoppla!'][Math.floor(Math.random() * 3)] : 'Letztes Leben weg!', a.x * .6, a.y + 34, 25, TINTE); try { navigator.vibrate && navigator.vibrate(60); } catch { /* egal */ }
   if (S.leben > 0) spaeter(.5, naechste);
-  if (S.leben > 0 && Math.random() < .85) spaeter(.32, () => { const n = Meme.wahl(S.leben === 1 ? ['losmit', 'saxophon', 'traurig', 'panik', 'allesgut'] : ['noe', 'ruediger', 'haeh', 'erlauben', 'kante', 'bruder']); $('tipp').classList.add('aus'); S.tippBis = 0; Meme.zeig(n, { art: a.art, name: S.name, hoch: meter(S.hoehe), cm: S.hoehe }); });
+  if (S.leben > 0 && Math.random() < .85) spaeter(.32, () => { const n = Meme.wahl(S.leben === 1 ? ['losmit', 'saxophon', 'traurig', 'panik', 'allesgut', 'schoen'] : ['schoen', 'noe', 'ruediger', 'haeh', 'erlauben', 'kante', 'bruder']); $('tipp').classList.add('aus'); S.tippBis = 0; Meme.zeig(n, { art: a.art, name: S.name, hoch: meter(S.hoehe), cm: S.hoehe }); });
   if (S.leben <= 0) spaeter(.9, () => { S.schwenk = { t: 0, von: F.kam, dauer: Math.min(2.200, .8 + F.kam / 1300) }; S.bild = 'schwenk'; });
 }
 /* Der Teil über der schwachen Stelle kippt weg. Katzen landen auf den Pfoten. */
