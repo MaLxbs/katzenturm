@@ -7,6 +7,7 @@ const Musik = (() => {
   const STUECKE = {
     turm: { name: 'Stapel, stapel, Katzenturm', takt: 120, l: 64, ref: 32, sp: ['basis', 'voll', 'gesang'] },
     flug: { name: 'Flieg, Katze, flieg', takt: 140, l: takte(32, 140), ref: takte(8, 140), sp: ['flug-a', 'flug-b', 'flug-g'], laut: 1.12 },
+    menue: { name: 'Avi, Kaya, Maja', takt: 126, l: takte(24, 126), ref: 0, sp: ['menue-a', 'menue-b', 'menue-g'], laut: 1.12 },
     s1: { takt: 152, l: takte(16, 152), ref: 0, sp: ['bit-a', 'bit-b'], laut: .72 }, s2: { takt: 172, l: takte(24, 172), ref: 0, sp: ['surf-a', 'surf-b'], laut: .85 },
     s3: { takt: 134, l: takte(16, 134), ref: 0, sp: ['techno-a', 'techno-b'], laut: .85 }, s4: { takt: 112, l: takte(16, 112), ref: 0, sp: ['jazz-a', 'jazz-b'], laut: .85 },
   };

@@ -40,14 +40,17 @@ const Liste = (() => {
   };
   const ordnung = (a, b) => b.cm - a.cm || a.am - b.am;
   const hier = sp => Object.entries(eigen(sp).beste).map(([id, v]) => putzen(id, v)).filter(Boolean).sort(ordnung);
-  const zeilen = (sp = spiel) => zustand === 'live' ? fern[sp] : hier(sp);
+  /* Nur in der Probefassung: Beispielwerte, damit es beim Katapult schon jemanden zu überholen gibt. Sie werden nirgends gespeichert. */
+  let beispiele = [], misch = { l: null, r: null };
+  const erfunden = r => { const n = new Set(merk.namen.map(schluessel)); beispiele = [...Object.entries(r).filter(([k]) => /^r\d+-/.test(k)).map(([, v]) => v).filter(v => v && v.name && v.cm), { name: 'Oma Resi', cm: 640 }, { name: 'Postbote', cm: 1180 }, { name: 'Nachbars Hund', cm: 1970 }].map(v => ({ id: schluessel(v.name), name: sauber(v.name), cm: Math.round(v.cm), katzen: 9, am: Date.now() - 864e5, beispiel: 1 })).filter(z => !n.has(z.id)); };
+  const zeilen = (sp = spiel) => { const l = zustand === 'live' ? fern[sp] : hier(sp); if (!TEST || sp !== 'katapult' || !beispiele.length) return l; if (misch.l === l) return misch.r; const da = new Set(l.map(z => z.id)); misch = { l, r: [...l, ...beispiele.filter(z => !da.has(z.id))].sort(ordnung) }; return misch.r; };
 
   const hol = async pfad => { const r = await fetch(`${API}/${pfad}.json`, { cache: 'no-store' }); if (!r.ok) throw new Error(r.status); return await r.json() || {}; };
   const setz = (pfad, wert) => fetch(`${API}/${pfad}.json`, { method: 'PUT', body: JSON.stringify(wert) });
   const flick = (pfad, wert) => fetch(`${API}/${pfad}.json`, { method: 'PATCH', body: JSON.stringify(wert) });
   async function lesen() {
     const [r, s, a, p] = await Promise.all([hol('rekorde'), hol('sprueche').catch(() => sprueche), hol('angriffe').catch(() => angriffe), hol('spieler').catch(() => spieler)]);
-    sprueche = s; angriffe = a; spieler = KONTO ? Object.fromEntries(Object.entries(p).filter(([k]) => k.startsWith(KONTO)).map(([k, v]) => [k.slice(KONTO.length), v])) : p; uebernehmen(r);
+    sprueche = s; angriffe = a; spieler = KONTO ? Object.fromEntries(Object.entries(p).filter(([k]) => k.startsWith(KONTO)).map(([k, v]) => [k.slice(KONTO.length), v])) : p; if (TEST) { erfunden(r); for (const z of beispiele) if (!spieler[z.id] && p[z.id]) spieler[z.id] = p[z.id]; misch.l = null; } uebernehmen(r);
   }
   async function schreiben(e, sp) {
     if (!DATENBANK) return 'lokal';
@@ -96,7 +99,7 @@ const Liste = (() => {
     const k = zeilen(sp)[0]; if (!k) return null; const s = sprueche[VOR[sp] + k.id], a = Number(angriffe[VOR[sp] + k.id + '-' + k.cm]);
     return { ...k, spruch: zustand === 'live' && s && Number(s.cm) === k.cm ? sauber(s.text, 60) : '', abgewehrt: zustand === 'live' && a > 0 ? Math.floor(a) : 0 };
   }
-  const angriff = k => { if (zustand === 'live' && k) setz(`angriffe/${VOR[spiel]}${k.id}-${k.cm}`, { '.sv': { increment: 1 } }).then(lesen).catch(() => {}); };
+  const angriff = k => { if (zustand === 'live' && k && !k.beispiel) setz(`angriffe/${VOR[spiel]}${k.id}-${k.cm}`, { '.sv': { increment: 1 } }).then(lesen).catch(() => {}); };
   async function spruch(name, cm, text) { const t = sauber(text, 60); if (!t) return false; try { const r = await setz('sprueche/' + VOR[spiel] + schluessel(name), { text: t, cm }); if (r.ok) await lesen(); return r.ok; } catch { return false; } }
 
   return {
