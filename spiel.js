@@ -670,13 +670,18 @@ addEventListener('keydown', e => {
   if (e.target.closest && e.target.closest('input,button,a')) { if (!(S.bild === 'spiel' && !S.pause && e.target.closest('button'))) return; }
   if ([' ', 'Enter', 'ArrowDown'].includes(e.key)) { e.preventDefault(); if (!e.repeat) loslassen(); }
 });
-document.addEventListener('visibilitychange', () => { if (document.hidden) { pausieren(true); Stimme.still(); if (Ton.ac) Ton.ac.suspend().catch(() => {}); } else if (Ton.ac && Ton.an) Ton.ac.resume().catch(() => {}); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { pausieren(true); Stimme.still(); if (Ton.ac) Ton.ac.suspend().catch(() => {}); } else { if (Ton.ac && Ton.an) Ton.ac.resume().catch(() => {}); auffrischen(); } });
 new ResizeObserver(messen).observe($('spiel')); const blattwaechter = new ResizeObserver(einstellen); for (const id of ['start', 'ende', 'schild']) blattwaechter.observe($(id));
 
 /* =============== Start =============== */
+/* Handys heben die Seite eine Weile auf: Gibt es inzwischen eine neuere Fassung, lädt die Startseite sie von selbst nach */
+function auffrischen() {
+  const nr = t => Number((String(t).match(/spiel\.js\?v=(\d+)/) || [])[1]) || 0, frei = () => S.bild === 'start' && !Laden.offen && $('liste').hidden && Liste.sauber($('name').value) === (Liste.merk.name || ''); if (!frei()) return;
+  fetch(location.pathname, { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => { const neu = nr(t), da = nr(document.querySelector('script[src*="spiel.js"]').src); if (da && neu > da && frei() && !location.search.includes('v=' + neu)) location.replace(`${location.pathname}?v=${neu}`); }).catch(() => { /* kein Netz */ });
+}
 function los() {
   S.name = ''; tonStellen(); Laden.start(); startbild();
-  Liste.start(anzeigen);
+  Liste.start(anzeigen); auffrischen();
   laden().then(() => {
     figR = 0; messen(); ladenKost(); Meme.laden(); Gaeste.laden(); setTimeout(() => { Stimme.laden(); Musik.laden(); }, 1200);
   });

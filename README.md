@@ -7,6 +7,6 @@ Browserspiel mit Avi, Kaya und Maja: https://malxbs.github.io/katzenturm/
 - `joker.js` Joker, Zeitlupe, Erklärkarte; `station.js` Fragen, Minispiele, Boosts und das Sabotage-Rad; `fragen.js` Fragenliste; `memes.js` Memes
 - `stimme.js` spielt die Aufnahmen aus `stimmen/` ab und bewegt den Mund nach `stimmen/lippen.js`; `musik.js` spielt das Lied aus `musik/`
 - `firebase-regeln.json` gehört in Firebase unter Realtime Database, Regeln
-- Beim Ändern der Skripte die Nummer hinter `?v=` in `index.html` erhöhen, damit Handys die neue Fassung laden
+- Beim Ändern der Skripte die Nummer hinter `?v=` in `index.html` erhöhen, damit Handys die neue Fassung laden (die Startseite prüft das selbst)
 
 Die Stimmen sind künstlich erzeugt (Supertonic 3, MIT-Lizenz), auch der Gesang. Das Lied ist selbst komponiert.
