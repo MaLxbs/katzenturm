@@ -269,8 +269,8 @@ function landen() {
 function ueberholt() {
   const ich = Liste.schluessel(S.name); let neu = null, erster = spitze();
   for (const z of Liste.zeilen()) if (hoeher(z) && !S.vorbei.has(z.id)) { S.vorbei.add(z.id); if (!neu) neu = z; }
-  if (erster && hoeher(erster) && !S.rekord) { S.rekord = true; stuerzen(erster); Ton.rekord(); konfetti(); Gaeste.rakete(V, 7); S.blitz = .9; S.zoom = .16; Stimme.ruf('rekord', true); Musik.refrain(); wort('Neuer Rekord!', 0, S.hoehe - 48, 38, ROT, 2.200); kopf(); }
-  else if (neu && !S.rekord) { Ton.vorbei(); wort(neu.id === ich ? 'Eigener Bestwert!' : `An ${neu.name} vorbei!`, 0, S.hoehe - 46, 25, TINTE, 1.700); }
+  if (erster && hoeher(erster) && !S.rekord) { S.rekord = true; stuerzen(erster); Ton.rekord(); konfetti(); Gaeste.rakete(V, 7); S.blitz = .9; S.zoom = .16; { const n = erster.id !== ich && Stimme.name(erster.name); Stimme.ruf('rekord' + (n ? '+servus+' + n : ''), true); } Musik.refrain(); wort('Neuer Rekord!', 0, S.hoehe - 48, 38, ROT, 2.200); kopf(); }
+  else if (neu && !S.rekord) { Ton.vorbei(); wort(neu.id === ich ? 'Eigener Bestwert!' : `An ${neu.name} vorbei!`, 0, S.hoehe - 46, 25, TINTE, 1.700); const n = neu.id !== ich && Stimme.name(neu.name); if (n) Stimme.ruf('vorbei+' + n, true); }
 }
 /* Finale: Die Krone fliegt vom Thron auf die oberste Katze, der alte König nimmt den Fallschirm */
 function stuerzen(k) {
