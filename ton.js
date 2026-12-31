@@ -1,14 +1,14 @@
 'use strict';
-/* Alle Geräusche entstehen im Browser (Web Audio), es gibt keine Tondateien. */
+/* Geräusche entstehen im Browser (Web Audio), nur gesprochen wird aus Dateien (stimme.js). */
 const Ton = (() => {
-  let ac = null, aus = null, rausch = null, an = true;
+  let ac = null, aus = null, enge = null, rausch = null, an = true;
   const STIMME = { avi: [470, .5], kaya: [385, .44], maja: [730, .36] };
 
   function wach() {
     if (!an) return false;
     if (!ac) {
       const K = window.AudioContext || window.webkitAudioContext; if (!K) return false;
-      ac = new K(); const enge = ac.createDynamicsCompressor(); enge.threshold.value = -16; enge.ratio.value = 5;
+      ac = new K(); try { navigator.audioSession.type = 'playback'; } catch { /* nur neuere iPhones: Ton auch bei Stummschalter */ } enge = ac.createDynamicsCompressor(); enge.threshold.value = -16; enge.ratio.value = 5;
       aus = ac.createGain(); aus.gain.value = .6; aus.connect(enge); enge.connect(ac.destination);
       rausch = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = rausch.getChannelData(0);
       for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -59,10 +59,10 @@ const Ton = (() => {
   const glocke = (f, wann = 0, laut = .22) => { klang('sine', [[0, f]], [[0, 0], [.008, laut], [.5, 0]], wann); klang('triangle', [[0, f * 2]], [[0, 0], [.006, laut * .4], [.22, 0]], wann); };
   return {
     get an() { return an; }, set an(x) { an = x; if (!x && typeof Stimme !== 'undefined') Stimme.still(); if (ac) (x ? ac.resume() : ac.suspend()).catch(() => {}); },
-    wach, miau, schnurren,
+    wach, miau, schnurren, get ac() { return ac; }, get ziel() { return enge; }, get rauschen() { return rausch; },
     los() { luft('bandpass', [[0, 1500], [.28, 420]], [[0, 0], [.03, .42], [.28, 0]], 1.4); klang('square', [[0, 260], [.04, 180]], [[0, .06], [.05, 0]]); },
     plumps(kraft = 1) { klang('sine', [[0, 165], [.13, 52]], [[0, 0], [.005, .55 * kraft], [.17, 0]]); luft('lowpass', [[0, 900], [.09, 200]], [[0, .3 * kraft], [.1, 0]]); },
-    genau(kombi) { const i = Math.min(kombi - 1, LEITER.length - 3); glocke(LEITER[i]); glocke(LEITER[i + 2], .07, .18); if (kombi > 2) glocke(LEITER[i] * 2, .14, .12); },
+    genau(kombi) { const i = Math.max(0, Math.min(kombi - 1, LEITER.length - 3)); glocke(LEITER[i]); glocke(LEITER[i + 2], .07, .18); if (kombi > 2) glocke(LEITER[i] * 2, .14, .12); },
     herz() { [659.25, 830.6, 987.77].forEach((f, i) => glocke(f, i * .08, .2)); },
     vorbei() { klang('triangle', [[0, 700], [.07, 1050]], [[0, 0], [.01, .25], [.16, 0]]); klang('triangle', [[0, 1050], [.07, 1400]], [[0, 0], [.01, .22], [.2, 0]], .09); },
     rutsch() { klang('triangle', [[0, 880], [.42, 210]], [[0, 0], [.03, .2], [.42, 0]]); },
@@ -89,6 +89,15 @@ const Ton = (() => {
     saxophon() { [[293.66, 0, .5], [349.23, .52, .22], [392, .76, .5], [349.23, 1.28, .2], [440, 1.5, .62], [523.25, 2.14, .2], [440, 2.36, .22], [587.33, 2.6, .75]].forEach(([f, w, d]) => { const l = .05 + (w / 2.6) ** 1.6 * .5; blech(f, d, w, l, 5.8, .014); blech(f * 1.004, d, w, l * .6, 5.2, .018); luft('bandpass', [[0, f * 3], [d, f * 3]], [[0, 0], [.03, l * .35], [d, 0]], 3, w); }); },
     orgel() { [[220, 261.63, 329.63, 110], [174.61, 220, 261.63, 87.31], [196, 246.94, 293.66, 98], [220, 261.63, 329.63, 110]].forEach((a, i) => { for (const f of a) for (const [k, l] of [[1, .075], [2, .05], [4, .018]]) klang('sine', [[0, f * k]], [[0, 0], [.05, l], [i > 2 ? 1.1 : .92, l * .9], [i > 2 ? 1.5 : 1.02, 0]], i * .92); }); },
     silbe(art, wann, hoehe = 1, letzte = false) { miau(art === 'avi' || art === 'maja' ? art : 'kaya', letzte ? 'froh' : 'kurz', wann, .75, hoehe); },
+    knall() { klang('sine', [[0, 190], [.12, 48], [.5, 30]], [[0, 0], [.004, 1.3], [.18, .7], [.5, 0]]); luft('lowpass', [[0, 5200], [.35, 180]], [[0, .9], [.35, 0]]); luft('highpass', [[0, 3000], [.12, 7000]], [[0, .35], [.12, 0]]); },
+    anlauf(d = 1) { luft('bandpass', [[0, 280], [d, 4200]], [[0, 0], [d * .9, .5], [d, 0]], 1.2); klang('sawtooth', [[0, 90], [d, 620]], [[0, 0], [d * .9, .09], [d, 0]]); },
+    zisch() { luft('bandpass', [[0, 3800], [.22, 700]], [[0, 0], [.02, .6], [.22, 0]], 1.3); },
+    rakete(w = 0) { klang('sine', [[0, 420], [.7, 1500]], [[0, 0], [.1, .09], [.7, 0]], w); luft('lowpass', [[0, 3200], [.6, 200]], [[0, .7], [.6, 0]], .8, w + .72); for (let i = 0; i < 7; i++) luft('highpass', [[0, 5200], [.05, 6500]], [[0, .22], [.05, 0]], 1, w + .85 + i * .06 + Math.random() * .04); },
+    tick(h = 1) { klang('square', [[0, 1300 * h], [.02, 900 * h]], [[0, .09], [.03, 0]]); },
+    quiek() { klang('triangle', [[0, 1700], [.05, 2700], [.12, 1900]], [[0, 0], [.01, .3], [.13, 0]]); },
+    jubel() { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => { klang('sawtooth', [[0, f]], [[0, 0], [.02, .07], [.5, .05], [.8, 0]], i * .05); klang('square', [[0, f / 2]], [[0, 0], [.02, .05], [.7, 0]], i * .05); }); luft('bandpass', [[0, 1100], [1.6, 1500]], [[0, 0], [.2, .3], [1, .22], [1.7, 0]], .6); },
+    muh() { klang('sawtooth', [[0, 118], [.35, 172], [1.1, 124]], [[0, 0], [.12, .16], [.8, .13], [1.2, 0]]); klang('triangle', [[0, 236], [.35, 344], [1.1, 248]], [[0, 0], [.12, .2], [1.1, 0]]); },
+    chor() { [220, 277.18, 329.63, 440].forEach((f, i) => { blech(f, 1.1, .02 * i, .12, 5, .02); }); miau('avi', 'froh', 0, .9, .8); miau('kaya', 'froh', .03, .9, .7); miau('maja', 'froh', .06, .8, 1.1); },
     absturz() { klang('sawtooth', [[0, 196], [1.4, 41]], [[0, 0], [.05, .2], [1.1, .16], [1.6, 0]]); klang('sine', [[0, 98], [1.4, 32]], [[0, 0], [.05, .7], [1.6, 0]]); luft('lowpass', [[0, 1200], [1.2, 120]], [[0, .4], [1.4, 0]]); },
     flitz() { luft('bandpass', [[0, 500], [.3, 3600]], [[0, 0], [.08, .7], [.32, 0]], 1.6); klang('sine', [[0, 420], [.28, 1900]], [[0, 0], [.03, .16], [.28, 0]]); },
     schrei() { miau('kaya', 'fall', 0, 1.5); miau('avi', 'fall', .05, .8); },
