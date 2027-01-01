@@ -12,7 +12,7 @@ const Golfkern = (() => {
   /* Banden: e Rückprall, r Reibung längs, stoss: Mindesttempo nach dem Abprall */
   const BANDE = { holz: { e: .8, r: .985 }, stahl: { e: .985, r: .998 }, gummi: { e: 1.2, r: 1, stoss: 122 }, klebrig: { e: .12, r: .45 } };
   const rund = x => Math.round(x * 1e6) / 1e6, sin = w => rund(Math.sin(w)), cos = w => rund(Math.cos(w)), RAD = Math.PI / 180;
-  const kraft = p => 13 + 223 * Math.pow(Math.max(0, Math.min(100, p)) / 100, 1.3);      // Stoßkraft 0 bis 100 in Tempo
+  const kraft = p => rund(13 + 223 * Math.pow(Math.max(0, Math.min(100, p)) / 100, 1.3));      // Stoßkraft 0 bis 100 in Tempo
 
   const drin = (f, x, y) => { let q = false; for (let i = 0, j = f.length - 1; i < f.length; j = i++) if (f[i][1] > y !== f[j][1] > y && x < (f[j][0] - f[i][0]) * (y - f[i][1]) / (f[j][1] - f[i][1]) + f[i][0]) q = !q; return q; };
   const formDrin = (z, x, y) => z.kreis ? (x - z.kreis[0]) ** 2 + (y - z.kreis[1]) ** 2 < z.kreis[2] ** 2 && !(z.kreis[3] && (x - z.kreis[0]) ** 2 + (y - z.kreis[1]) ** 2 < z.kreis[3] ** 2) : z.feld ? x >= z.feld[0] && y >= z.feld[1] && x < z.feld[0] + z.feld[2] && y < z.feld[1] + z.feld[3] : drin(z.form, x, y);

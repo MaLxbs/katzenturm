@@ -701,11 +701,11 @@ function kopf() {
 const seit = am => { if (!am) return 'Auf dem Thron'; const tag = t => Math.floor((t - new Date(t).getTimezoneOffset() * 6e4) / 864e5), n = tag(Date.now()) - tag(am); return n < 1 ? 'Seit heute auf dem Thron' : n === 1 ? 'Seit gestern auf dem Thron' : `Seit ${n} Tagen auf dem Thron`; };
 function anzeigen() {      // alles, was von Bestenliste und Namen abhängt
   const s = spitze(), k = Liste.koenig(), z = Liste.zeilen(), n = Liste.sauber($('name').value), ich = n ? Liste.schluessel(n) : '', live = Liste.zustand === 'live';
-  setze($('s1'), k ? live ? seit(k.am) : 'Bestwert auf diesem Gerät' : ''); if (!$('s2').classList.contains('flacker')) namensschild(k ? k.name : { laedt: 'Rekord wird geladen …', live: 'Der Thron ist frei', weg: 'Rekord gerade nicht abrufbar' }[Liste.zustand]); setze($('s2b'), k ? meter(k.cm) : ''); $('schild').classList.toggle('gala', !!k);
+  setze($('s1'), k ? golf() ? 'Auf den meisten Bahnen vorn' : live ? seit(k.am) : 'Bestwert auf diesem Gerät' : ''); if (!$('s2').classList.contains('flacker')) namensschild(k ? k.name : { laedt: 'Rekord wird geladen …', live: 'Der Thron ist frei', weg: 'Rekord gerade nicht abrufbar' }[Liste.zustand]); setze($('s2b'), k ? meter(k.cm) : ''); $('schild').classList.toggle('gala', !!k);
   setze($('s3'), k && golf() ? `${Liste.gespielt(k.id)} von ${BAHNEN.length} Bahnen geschafft` : k ? live ? k.abgewehrt ? `${k.abgewehrt} ${k.abgewehrt === 1 ? 'Angriff' : 'Angriffe'} abgewehrt` : 'Noch kein Angriff abgewehrt' : '' : live ? golf() ? 'Die erste Bahn regiert.' : kat() ? 'Der erste Flug regiert.' : 'Der erste Turm regiert.' : '');
   $('spruch').hidden = !(k && k.spruch); setze($('spruch'), k && k.spruch ? `„${k.spruch}“` : '');
   setze($('frage'), !k ? 'Wer spielt?' : k.id === ich ? 'Dein Thron! Noch höher?' : `Wer stürzt ${k.name} vom Thron?`); setze($('los'), k && k.id !== ich ? 'Angreifen' : 'Los geht’s');
-  const best = n && Liste.bestwert(n); if (n || !$('namehinweis').dataset.fehlt) { $('namehinweis').textContent = best ? `Bestwert von ${n}: ${meter(best)}.${k && k.id !== ich && k.cm >= best ? ` Es fehlen ${meter(k.cm - best + 1)}.` : ''}` : ''; delete $('namehinweis').dataset.fehlt; }
+  const best = n && Liste.bestwert(n); if (n || !$('namehinweis').dataset.fehlt) { $('namehinweis').textContent = best ? `${golf() ? `${n} ist auf ${best === 1 ? 'einer Bahn' : meter(best)} vorn.` : `Bestwert von ${n}: ${meter(best)}.`}${k && k.id !== ich && k.cm >= best ? ` Es fehlen ${meter(k.cm - best + 1)}.` : ''}` : ''; delete $('namehinweis').dataset.fehlt; }
   albumText(); $('regel').hidden = !!Liste.merk.namen.length;      // wer schon gespielt hat, kennt die Regeln
   S.ich = S.bild === 'start' ? Liste.schluessel(n || Liste.merk.name || '') : ''; if (S.bild === 'start') { hofstaat(); if (live) thronwache(k); }
   if (S.bild === 'menue') menueFuellen(); const namen = Liste.merk.namen; $('namen').hidden = namen.length < 2; $('namen').replaceChildren(...(namen.length < 2 ? [] : namen).map(x => { const b = document.createElement('button'); b.type = 'button'; b.textContent = x; b.setAttribute('aria-pressed', x === n); b.onclick = () => { $('name').value = x; anzeigen(); }; return b; }));
@@ -717,8 +717,8 @@ function anzeigen() {      // alles, was von Bestenliste und Namen abhängt
 let gestuerzt = null;
 function thronwache(k) {
   const m = Liste.merk, e = Liste.eigen, war = e.thron, hier = k && m.namen.some(n => Liste.schluessel(n) === k.id);
-  if (war && war.id && k && k.id !== war.id && !hier && k.cm > war.cm && $('sturz').hidden) {
-    gestuerzt = war; const mehrere = m.namen.length > 1; $('sturztext').textContent = `${k.name} hat ${mehrere ? war.name : 'dich'} vom ${golf() ? 'Minigolf' : kat() ? 'Katzapult' : 'Katzenturm'}-Thron gestoßen!`; $('sturzhoehe').textContent = `${meter(k.cm)} statt ${meter(war.cm)}`; $('sturz').hidden = false; $('zurueck').focus({ preventScroll: true });
+  if (war && war.id && k && k.id !== war.id && !hier && (golf() || k.cm > war.cm) && $('sturz').hidden) {
+    gestuerzt = war; const mehrere = m.namen.length > 1; $('sturztext').textContent = `${k.name} hat ${mehrere ? war.name : 'dich'} vom ${golf() ? 'Minigolf' : kat() ? 'Katzapult' : 'Katzenturm'}-Thron gestoßen!`; $('sturzhoehe').textContent = golf() ? `${meter(k.cm)} gegen ${meter(Liste.bestwert(war.name))}` : `${meter(k.cm)} statt ${meter(war.cm)}`; $('sturz').hidden = false; $('zurueck').focus({ preventScroll: true });
   }
   const neu = hier ? { id: k.id, name: k.name, cm: k.cm } : ''; if (JSON.stringify(neu) !== JSON.stringify(war)) { e.thron = neu; Liste.sichern(); }
 }
@@ -810,7 +810,7 @@ function spielWaehlen(sp) { $('menue').classList.remove('vorhang'); Liste.spiel 
 const menuemusik = () => { Musik.waehle('menue'); if (Ton.ac && Ton.an) Musik.an(3); };
 function menueZeigen() { S.hof = null; bild('menue'); menuemusik(); history.replaceState(null, '', location.pathname + location.search); menueFuellen(); }
 function menueFuellen() {
-  for (const b of document.querySelectorAll('#menue .karte')) { const sp = b.dataset.sp, k = Liste.koenig(sp), ich = Liste.merk.namen.some(n => Liste.schluessel(n) === (k && k.id)); setze(b.querySelector('.kname'), k ? k.name : { laedt: '…', live: 'Noch frei', weg: 'Nicht abrufbar' }[Liste.zustand]); setze(b.querySelector('.kwert'), k ? sp === 'golf' ? Golf.punkte(k.cm) : sp === 'katapult' ? Katapult.zeigM(k.cm / 10) : (k.cm / 100).toLocaleString('de-DE', { minimumFractionDigits: 2 }) + ' m' : ''); setze(b.querySelector('.kwas'), k ? ich ? 'Dein Rekord' : 'Rekord' : 'Rekord'); b.classList.toggle('dein', !!ich); }
+  for (const b of document.querySelectorAll('#menue .karte')) { const sp = b.dataset.sp, k = Liste.koenig(sp), ich = Liste.merk.namen.some(n => Liste.schluessel(n) === (k && k.id)); setze(b.querySelector('.kname'), k ? k.name : { laedt: '…', live: 'Noch frei', weg: 'Nicht abrufbar' }[Liste.zustand]); setze(b.querySelector('.kwert'), k ? sp === 'golf' ? Golf.punkte(k.cm) : sp === 'katapult' ? Katapult.zeigM(k.cm / 10) : (k.cm / 100).toLocaleString('de-DE', { minimumFractionDigits: 2 }) + ' m' : ''); setze(b.querySelector('.kwas'), sp === 'golf' ? k ? 'Auf den meisten Bahnen vorn' : 'Bester Spieler' : k && ich ? 'Dein Rekord' : 'Rekord'); b.classList.toggle('dein', !!ich); }
 }
 $('antippen').onclick = () => { Ton.wach(); Stimme.laden(); $('menue').classList.remove('vorhang'); Ton.tusch(); S.blitz = .8; konfetti(); menuemusik(); for (const [a, s] of [['avi', .1], ['kaya', .35], ['maja', .6]]) Ton.miau(a, 'kurz', s, .8); };
 for (const b of [$('albumknopf'), $('albumknopf2')]) b.onclick = () => { Ton.wach(); Ton.klick(); Album.zeigen(S.name || Liste.sauber($('name').value) || Liste.merk.name); };

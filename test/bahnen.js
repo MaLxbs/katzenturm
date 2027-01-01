@@ -52,7 +52,7 @@ const BAHNEN = [
   { nr: 41, name: 'Kehrtwende', art: 'kurz', tee: [26, 122], loch: [74, 120], rand: [[10, 132], [10, 12], [90, 12], [90, 132], [58, 132], [58, 46], [42, 46], [42, 132]], boden: [{ art: 'sand', feld: [10, 12, 80, 22] }] },
   { nr: 42, name: 'Schlangenlinie', art: 'normal', tee: [18, 118], loch: [80, 24], rand: [[10, 8], [90, 8], [90, 132], [10, 132]], block: [{ feld: [10, 92, 58, 6] }, { feld: [32, 46, 58, 6] }], boden: [{ art: 'sand', feld: [68, 92, 22, 12] }] },
   { nr: 43, name: 'Briefkasten', art: 'kurz', tee: [28, 122], loch: [44, 52], rand: [[10, 14], [90, 14], [90, 132], [10, 132]], block: [{ feld: [30, 36, 34, 3] }, { feld: [30, 39, 3, 26] }, { feld: [30, 65, 34, 3] }], boden: [{ art: 'kleber', feld: [64, 36, 26, 32] }] },
-  { nr: 44, name: 'Zwei Brücken', art: 'normal', tee: [76, 122], loch: [22, 18], rand: [[10, 8], [90, 8], [90, 132], [10, 132]], boden: [{ art: 'wasser', feld: [10, 84, 80, 18] }, { art: 'wasser', feld: [10, 38, 80, 18] }, { art: 'gras', feld: [18, 83.5, 20, 19] }, { art: 'gras', feld: [62, 37.5, 20, 19] }, { art: 'sand', feld: [40, 62, 20, 16] }] },
+  { nr: 44, name: 'Zwei Brücken', art: 'normal', tee: [76, 122], loch: [22, 18], rand: [[10, 8], [90, 8], [90, 132], [10, 132]], boden: [{ art: 'wasser', feld: [10, 84, 80, 18] }, { art: 'wasser', feld: [10, 38, 80, 18] }, { art: 'gras', feld: [14, 83.5, 26, 19] }, { art: 'gras', feld: [58, 37.5, 27, 19] }, { art: 'sand', feld: [40, 62, 20, 16] }] },
   { nr: 45, name: 'Katzenklo', art: 'kurz', tee: [30, 122], loch: [38, 34], rand: [[10, 10], [90, 10], [90, 132], [10, 132]], block: [{ feld: [22, 18, 50, 3.5] }, { feld: [22, 21.5, 3.5, 46] }, { feld: [68.5, 21.5, 3.5, 26] }, { feld: [22, 64, 50, 3.5] }], boden: [{ art: 'sand', feld: [25.5, 21.5, 46.5, 42.5] }] },
   { nr: 46, name: 'Kratzbaum', art: 'normal', tee: [28, 124], loch: [28, 28], rand: [[12, 8], [88, 8], [88, 132], [12, 132]], block: [{ feld: [47, 28, 6, 84] }, { feld: [12, 76, 35, 4] }, { feld: [53, 92, 20, 4] }, { feld: [68, 58, 20, 4] }, { feld: [32, 40, 15, 4] }], boden: [{ art: 'kleber', feld: [53, 8, 18, 14] }] },
   { nr: 47, name: 'Klebefalle', art: 'kurz', tee: [50, 122], loch: [50, 24], rand: [[30, 10], [70, 10], [70, 132], [30, 132]], boden: [{ art: 'kleber', feld: [30, 62, 40, 20] }], pfosten: [[40, 44, 3], [60, 44, 3]] },
@@ -76,7 +76,7 @@ const BAHNEN = [
   { nr: 63, name: 'Regenrinne', art: 'kurz', tee: [36, 120], loch: [50, 24], rand: [[26, 10], [74, 10], [74, 130], [26, 130]], boden: [{ art: 'hang', feld: [26, 36, 24, 66], zug: [80, 0] }, { art: 'hang', feld: [50, 36, 24, 66], zug: [-80, 0] }, { art: 'sand', kreis: [50, 24, 7] }] },
 ];
 /* best: mit so vielen Schlägen hat das Prüfprogramm die Bahn geschafft. rar: wie offensichtlich das Hole-in-One ist (0 offensichtlich bis 3 krass) */
-const BESTE = { 23: 2, 31: 2, 37: 2, 41: 2, 42: 2, 43: 2, 44: 2, 45: 2, 46: 2, 47: 2, 48: 2, 50: 2, 51: 2, 52: 3, 53: 2, 54: 3, 55: 5, 56: 2, 57: 2, 58: 3 };
+const BESTE = { 23: 2, 31: 2, 37: 2, 41: 2, 42: 2, 43: 2, 44: 2, 45: 2, 46: 2, 47: 2, 48: 2, 50: 2, 51: 2, 52: 3, 53: 2, 54: 3, 55: 5, 56: 3, 57: 2, 58: 3 };
 const RARE = [[1, 2, 3, 4, 6, 21, 25, 30, 59, 60, 61, 62, 63], [5, 9, 10, 13, 22, 24, 27, 28, 29, 36, 38, 49], [7, 8, 11, 14, 15, 18, 26, 32, 33, 34, 39, 40], [12, 16, 17, 19, 20, 35]];
 for (const b of BAHNEN) { b.best = BESTE[b.nr] || 1; b.kat = b.hoch > 140 ? 'lang' : b.best > 1 ? 'kurz' : 'hio'; b.rar = Math.max(0, RARE.findIndex(l => l.includes(b.nr))); }
 if (typeof module !== 'undefined') module.exports = BAHNEN;

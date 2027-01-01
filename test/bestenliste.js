@@ -44,13 +44,25 @@ const Liste = (() => {
   /* Nur in der Probefassung: Beispielwerte, damit es beim Katapult schon jemanden zu überholen gibt. Sie werden nirgends gespeichert. */
   let beispiele = [], misch = { l: null, r: null };
   const erfunden = r => { const n = new Set(merk.namen.map(schluessel)); beispiele = [...Object.entries(r).filter(([k]) => /^r\d+-/.test(k)).map(([, v]) => v).filter(v => v && v.name && v.cm), { name: 'Oma Resi', cm: 640 }, { name: 'Postbote', cm: 1180 }, { name: 'Nachbars Hund', cm: 1970 }].map(v => ({ id: schluessel(v.name), name: sauber(v.name), cm: Math.round(v.cm), katzen: 9, am: Date.now() - 864e5, beispiel: 1 })).filter(z => !n.has(z.id)); };
-  const zeilen = (sp = spiel) => { const l = zustand === 'live' ? fern[sp] : hier(sp); if (!TEST || sp !== 'katapult' || !beispiele.length) return l; if (misch.l === l) return misch.r; const da = new Set(l.map(z => z.id)); misch = { l, r: [...l, ...beispiele.filter(z => !da.has(z.id))].sort(ordnung) }; return misch.r; };
+  /* Minigolf: Auf dem Thron sitzt, wer auf den meisten Bahnen gerade der Beste ist; bei Gleichstand zählen die Punkte über alle Bahnen */
+  let golfListe = null, golfZeit = 0;
+  function golfRang() {
+    if (golfListe && Date.now() - golfZeit < 400) return golfListe; const z = {}; for (const b of BAHNEN) { const q = bahn(b.nr), h = q.halter; for (const e of q.rang) { const x = z[e.id] = z[e.id] || { id: e.id, name: e.name, cm: 0, punkte: 0, katzen: 0, am: 0 }; x.katzen++; x.punkte += pkt(b.nr, e.schlaege); } if (h) { const x = z[h.id] = z[h.id] || { id: h.id, name: h.name, cm: 0, punkte: 0, katzen: 0, am: 0 }; x.cm++; x.am = Math.max(x.am, h.am); } }
+    golfZeit = Date.now(); return golfListe = Object.values(z).sort((a, b) => b.cm - a.cm || b.punkte - a.punkte || a.am - b.am);
+  }
+  const zeilen = (sp = spiel) => { if (sp === 'golf') return golfRang(); const l = zustand === 'live' ? fern[sp] : hier(sp); if (!TEST || sp !== 'katapult' || !beispiele.length) return l; if (misch.l === l) return misch.r; const da = new Set(l.map(z => z.id)); misch = { l, r: [...l, ...beispiele.filter(z => !da.has(z.id))].sort(ordnung) }; return misch.r; };
 
-  const hol = async pfad => { const r = await fetch(`${API}/${pfad}.json`, { cache: 'no-store' }); if (!r.ok) throw new Error(r.status); return await r.json() || {}; };
+  const hol = async (pfad, frage = '') => { const r = await fetch(`${API}/${pfad}.json${frage}`, { cache: 'no-store' }); if (!r.ok) throw new Error(r.status); return await r.json() || {}; };
   const setz = (pfad, wert) => fetch(`${API}/${pfad}.json`, { method: 'PUT', body: JSON.stringify(wert) });
   const flick = (pfad, wert) => fetch(`${API}/${pfad}.json`, { method: 'PATCH', body: JSON.stringify(wert) });
+  /* Jede Golfbahn hat je Spieler einen Eintrag, das werden viele. Wer gerade kein Golf spielt, lädt darum nur die Ranglisten */
+  let golfTeil = null, golfStand = 0, gelesen = 0; const spanne = (a, b) => hol('rekorde', `?orderBy=${encodeURIComponent('"$key"')}&startAt=${encodeURIComponent(`"${a}"`)}&endAt=${encodeURIComponent(`"${b}"`)}`);
+  async function rekordeHolen() {
+    if (TEST || spiel === 'golf' || !golfTeil || Date.now() - golfStand > 6e5 || golfOffen()) { const r = await hol('rekorde'); golfTeil = Object.fromEntries(Object.entries(r).filter(([k]) => k.startsWith(BAHN) || k.startsWith(LETZT))); golfStand = Date.now(); return r; }
+    const [g, u] = await Promise.all([spanne(VOR.golf, VOR.golf + '~'), spanne('k', 's~')]); return { ...golfTeil, ...g, ...u };
+  }
   async function lesen() {
-    const [r, s, a, p] = await Promise.all([hol('rekorde'), hol('sprueche').catch(() => sprueche), hol('angriffe').catch(() => angriffe), hol('spieler').catch(() => spieler)]);
+    gelesen = Date.now(); const [r, s, a, p] = await Promise.all([rekordeHolen(), hol('sprueche').catch(() => sprueche), hol('angriffe').catch(() => angriffe), hol('spieler').catch(() => spieler)]);
     sprueche = s; angriffe = a; spieler = KONTO ? Object.fromEntries(Object.entries(p).filter(([k]) => k.startsWith(KONTO)).map(([k, v]) => [k.slice(KONTO.length), v])) : p; if (TEST) { erfunden(r); for (const z of beispiele) if (!spieler[z.id] && p[z.id]) spieler[z.id] = p[z.id]; misch.l = null; } uebernehmen(r);
   }
   async function schreiben(e, sp) {
@@ -96,6 +108,7 @@ const Liste = (() => {
   /* Punkte: Wer den möglichen Bestwert schafft, bekommt 7, jeder Schlag mehr kostet einen, mindestens bleibt einer */
   const pkt = (nr, s) => Math.max(1, 7 - Math.max(0, s - (plan(nr).best || 1)));
   function bahnenLesen(r) {
+    golfListe = null;
     bahnen = {}; for (const [k, v] of Object.entries(r)) { if (!k.startsWith(BAHN) || !v) continue; const nr = Number(k.slice(BAHN.length, BAHN.length + 2)), s = maxS(nr) + 1 - Math.round(Number(v.cm)), name = sauber(v.name); if (!nr || !name || !(s >= 1 && s <= maxS(nr))) continue; (bahnen[nr] = bahnen[nr] || []).push({ id: schluessel(name), name, schlaege: s, versuch: Math.max(1, Math.round(Number(v.katzen)) || 1), am: Number(v.am) || 0 }); }
     /* Wer einen Wert zuletzt geschafft hat: je Bahn und Schlagzahl ein Eintrag, cm zählt dabei nur hoch, damit die Datenbank ihn überschreiben lässt */
     letzte = {}; for (const [k, v] of Object.entries(r)) { if (!k.startsWith(LETZT) || !v) continue; const m = k.slice(LETZT.length).match(/^(\d\d)-(\d{1,2})$/), name = sauber(v.name); if (m && name) (letzte[Number(m[1])] = letzte[Number(m[1])] || {})[Number(m[2])] = { name, am: Number(v.am) || 0, n: Math.round(Number(v.cm)) || 1 }; }
@@ -124,6 +137,7 @@ const Liste = (() => {
   }
   /* Eine Bahn ist fertig: Strichliste, eigener Bestwert, Gesamtpunkte. Ohne Netz bleibt alles vorgemerkt. */
   async function bahnFertig(nr, name, s, versuch, drin = true) {
+    golfListe = null;
     const id = schluessel(name), g = merk.golf, mein = g.b[id] = g.b[id] || {}, vorher = bahnBest(nr, id), spitze = bahn(nr).rang[0]; if (drin && (!spitze || s <= spitze.schlaege)) (g.lz = g.lz || {})[nr] = { s, name, am: Date.now() }; g.vo.push([nr, s]); if (g.vo.length > 200) g.vo.shift(); if (drin && (!mein[nr] || s < mein[nr].s)) mein[nr] = { s, v: versuch, am: Date.now(), name }; if (drin && s < vorher) g.bo[nr + '|' + id] = { s, v: versuch, name }; sichern(); melde();
     if (zustand !== 'live') return; await bahnNachtragen(); try { await lesen(); } catch { return; } await gesamt(id);
   }
@@ -133,7 +147,7 @@ const Liste = (() => {
   }
   function start(beiAenderung) {
     melde = beiAenderung; melde(); holen();
-    setInterval(() => { if (!document.hidden) holen(); }, 20000);
+    setInterval(() => { if (!document.hidden && !(spiel === 'golf' && Date.now() - gelesen < 28000)) holen(); }, 20000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) holen(); });
   }
 
@@ -146,9 +160,9 @@ const Liste = (() => {
   async function spruch(name, cm, text) { const t = sauber(text, 60); if (!t) return false; try { const r = await setz('sprueche/' + VOR[spiel] + schluessel(name), { text: t, cm }); if (r.ok) await lesen(); return r.ok; } catch { return false; } }
 
   return {
-    TEST, KONTO, get spiel() { return spiel; }, set spiel(x) { spiel = x; }, get eigen() { return eigen(); },
+    TEST, KONTO, get spiel() { return spiel; }, set spiel(x) { const golfNeu = x === 'golf' && spiel !== 'golf'; spiel = x; if (golfNeu && zustand === 'live') holen(); }, get eigen() { return eigen(); },
     fern: { hol, flick }, get spieler() { return spieler; }, koenig, angriff, spruch, start, zeilen, speichern, sauber, schluessel, sichern, merk,
-    bestwert: name => { const id = schluessel(name), f = fern[spiel].find(z => z.id === id), l = eigen().beste[id]; return zustand === 'live' ? (f ? f.cm : 0) : Math.max(f ? f.cm : 0, l ? l.cm : 0); },
+    bestwert: name => { const id = schluessel(name); if (spiel === 'golf') { const z = golfRang().find(x => x.id === id); return z ? z.cm : 0; } const f = fern[spiel].find(z => z.id === id), l = eigen().beste[id]; return zustand === 'live' ? (f ? f.cm : 0) : Math.max(f ? f.cm : 0, l ? l.cm : 0); },
     get zustand() { return zustand; }, bahn, bahnBest, haltend, pkt, bahnFertig, punkte, gespielt, darf: true, darfOrdnen: false,
   };
 })();
