@@ -774,7 +774,9 @@ $('zurueck').onclick = () => { $('sturz').hidden = true; if (gestuerzt) $('name'
 $('nochmal').onclick = () => { Ton.wach(); Stimme.laden(); losgehts(); }; $('wechsel').onclick = () => { S.name = ''; startbild(); $('name').value = ''; anzeigen(); $('name').focus(); };
 $('schild').onclick = () => { if (V.W < 980) listeZeigen(true); }; document.querySelectorAll('[data-liste]').forEach(b => { b.onclick = () => listeZeigen(true); }); $('listezu').onclick = () => listeZeigen(false);
 const zumLaden = (n, f0, r) => { const lief = Musik.laeuft && S.bild !== 'menue', f = (...a) => { if (lief) { Musik.an(1); Musik.leise(true); } f0(...a); }; Ton.wach(); if (!n) { $('namehinweis').textContent = 'Erst dein Name: Die Katzensticks gehören zu ihm.'; $('namehinweis').dataset.fehlt = 1; $('name').focus(); return; } if (!Liste.merk.namen.some(x => Liste.schluessel(x) === Liste.schluessel(n))) { Liste.merk.namen = [n, ...Liste.merk.namen].slice(0, 5); } Liste.merk.name = n; Liste.sichern(); $('name').blur(); Laden.auf(n, f, r); };
-$('zurmenue').onclick = $('zurmenue2').onclick = () => { Ton.klick(); startbild(); menueZeigen(); };
+/* Ins Hauptmenü geht es von überall. Mitten in der Runde wird vorher abgerechnet, damit Höhe und Sticks zählen */
+const insMenue = Golf.menue = () => { Ton.klick(); if (S.bild === 'spiel' && S.hoehe > 0) { S.pause = false; S.plan = []; S.art = S.fall = null; S.bild = 'ruhe'; ende(); Stimme.still(); } startbild(); menueZeigen(); };
+for (const k of ['', 1, 2, 3]) $('zurmenue' + k).onclick = insMenue;
 $('zumladen').onclick = () => zumLaden(Liste.sauber($('name').value) || Liste.merk.name, anzeigen);
 $('schau').onclick = () => { const n = Liste.sauber($('name').value) || Liste.merk.name, z = schauplan[schauNr]; zumLaden(n, anzeigen, z && z[0] || 'thron'); };
 $('zumladen2').onclick = () => zumLaden(S.name, () => { $('ausbeute2').textContent = `Du hast jetzt ${Konto.stand(S.name).toLocaleString('de-DE')}.`; if (!$('endthron').hidden) Laden.standbild($('endbild'), Liste.schluessel(S.name), true); }, $('zumladen2').dataset.r);
