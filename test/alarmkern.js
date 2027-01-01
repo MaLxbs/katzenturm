@@ -3,7 +3,7 @@
    Maße in Feldern (eine Katze steht auf einem Feld). Grundregel für alles: Gleiche Farbe = doppelter Schaden.
    Ausbau: Stufe 1 bauen, Stufe 2 Richtung wählen, Stufe 3 und 4 je eine von zwei Varianten, dann fusionieren. */
 const Alarmkern = (() => {
-  const DT = 1 / 30, LEBEN = 20, START = 190, ENDE = 20, BOSSALLE = 5, FUSION = 240, SUPER = 1500, GLOCKEN = 3, SPEZ = 6.5;
+  const DT = 1 / 30, LEBEN = 20, START = 190, ENDE = 20, BOSSALLE = 5, FUSION = 240, SUPER = 1500, GLOCKEN = 3, SPEZ = 6.5, WOLLE = 18;
 
   /* =============== Türme. s Schaden, r Reichweite, t Sekunden je Aktion, w Trefferkreis. m: Malfaktoren, x: feste neue Werte =============== */
   const V = (name, text, m = {}, x = {}) => ({ name, text, m, x });
@@ -39,14 +39,14 @@ const Alarmkern = (() => {
     ratte: { name: 'Topf-Ratte', farbe: 'gruen', hp: 62, v: 1.05, geld: 11, weh: 1, panzer: .3, text: 'Trägt einen Kochtopf. Fast alles prallt ab.' },
     maulwurf: { name: 'Maulwurf', farbe: 'lila', hp: 58, v: 1.1, geld: 11, weh: 1, tief: 1, text: 'Gräbt sich durch. Nur die Nachtjägerin entdeckt ihn, dann treffen ihn alle.' },
     dick: { name: 'Waschbär', farbe: 'rot', hp: 250, v: .8, geld: 26, weh: 3, text: 'Dick und zäh. Kostet drei Leben, wenn er durchkommt.' },
-    sauger: { name: 'Der Staubsauger', farbe: 'rot', hp: 900, v: .62, geld: 90, weh: 5, boss: 1, text: 'Boss! Saugt Türme in der Nähe kurz lahm.' },
-    wanne: { name: 'Die Badewanne', farbe: 'rot', hp: 950, v: .6, geld: 110, weh: 5, boss: 1, glatt: 1, text: 'Boss! Wird nie langsam. Und kippt sie um, kommen Mäuse raus.' },
-    arzt: { name: 'Der Tierarzt', farbe: 'rot', hp: 1000, v: .64, geld: 130, weh: 5, boss: 1, text: 'Boss! Gibt Türmen in der Nähe eine Spritze, dann schlafen sie.' },
+    sauger: { name: 'Der Staubsauger', farbe: 'rot', hp: 770, v: .62, geld: 90, weh: 5, boss: 1, text: 'Boss! Saugt Türme in der Nähe kurz lahm.' },
+    wanne: { name: 'Die Badewanne', farbe: 'rot', hp: 810, v: .6, geld: 110, weh: 5, boss: 1, glatt: 1, text: 'Boss! Wird nie langsam. Und kippt sie um, kommen Mäuse raus.' },
+    arzt: { name: 'Der Tierarzt', farbe: 'rot', hp: 850, v: .64, geld: 130, weh: 5, boss: 1, text: 'Boss! Gibt Türmen in der Nähe eine Spritze, dann schlafen sie.' },
   };
 
   /* =============== Karten: Weg durch die Feldmitten, zu = Felder, auf denen schon etwas steht =============== */
   const KARTEN = [
-    { nr: 1, name: 'Garten', art: 'garten', B: 8, H: 11, weg: [[1, -1], [1, 2], [6, 2], [6, 5], [1, 5], [1, 8], [5, 8], [5, 10]], zu: [[0, 0], [7, 0], [3, 0], [0, 10], [1, 10], [7, 7], [7, 10]], held: [3.5, 5] },
+    { nr: 1, name: 'Garten', art: 'garten', B: 8, H: 11, weg: [[1, -1], [1, 2], [6, 2], [6, 5], [1, 5], [1, 8], [5, 8], [5, 10]], zu: [[0, 0], [7, 0], [3, 0], [0, 10], [1, 10], [7, 7], [7, 10], [6, 10]], held: [3.5, 5], hund: [6, 10] },
   ];
   function karteBauen(k) {
     const teile = []; let l = 0; for (let i = 1; i < k.weg.length; i++) { const [a, b] = k.weg[i - 1], [c, d] = k.weg[i], n = Math.abs(c - a) + Math.abs(d - b); teile.push({ x: a, y: b, dx: Math.sign(c - a), dy: Math.sign(d - b), von: l, n }); l += n; }
@@ -69,7 +69,7 @@ const Alarmkern = (() => {
     const a = REIHE[i % 6], b = REIHE[(i * 2 + 1 + Math.floor(i / 6)) % 6]; return a === b ? [g(a, 1.3, 0)] : [g(a, .8, 0), g(b, .7, 5)];
   }
   /* So viel zäher werden sie von Welle zu Welle */
-  const haerte = w => (1 + .12 * (w - 1)) * 1.215 ** (w - 1);
+  const haerte = w => (1 + .12 * (w - 1)) * 1.22 ** (w - 1);
   const farbenDer = w => [...new Set(welle(w).map(([a]) => GEGNER[a].farbe).filter(Boolean))], artenDer = w => [...new Set(welle(w).map(([a]) => a))];
 
   /* =============== Joker: nach jeder fünften Welle einer von dreien =============== */
@@ -86,16 +86,17 @@ const Alarmkern = (() => {
 
   /* =============== Spielstand =============== */
   const neuHeld = k => { const [x, y] = (KARTEN[k - 1] || KARTEN[0]).held; return { x, y, zx: x, zy: y, cd: 0, n: 0, fauch: 5, geht: false, blick: 1 }; };
-  const neu = (karte = 1) => ({ karte, w: 0, lauf: false, geld: START, leben: LEBEN, glocken: 0, bosse: 0, superda: false, tuerme: [], gegner: [], kommen: [], kugeln: [], wolken: [], pfuetzen: [], toepfe: [], lawinen: [], held: neuHeld(karte), t: 0, minze: 0, vorrat: [], boni: {}, nr: 1, tot: false, besiegt: 0 });
+  const neu = (karte = 1) => ({ karte, w: 0, lauf: false, geld: START, leben: LEBEN, glocken: 0, bosse: 0, superda: false, tuerme: [], gegner: [], kommen: [], kugeln: [], wolken: [], pfuetzen: [], toepfe: [], lawinen: [], held: neuHeld(karte), t: 0, minze: 0, vorrat: [], boni: {}, nr: 1, tot: false, besiegt: 0, hund: true, hundlauf: null, wolle: 0, knaeuel: [], schule: false });
   /* zum Aufheben zwischen zwei Besuchen: mitten in der Welle gilt der Stand vom Wellenbeginn, nur verlorene Leben bleiben verloren */
   const reihe = t => [t.art, t.x, t.y, t.st, t.weg, t.v3, t.v4, t.wert, t.ziel, t.glanz || 0, t.teile ? t.teile.map(p => [p.art, p.weg, p.v3, p.v4]) : 0];
   const stand = z => ({ geld: z.geld, tuerme: z.tuerme.map(reihe), vorrat: [...z.vorrat], glocken: z.glocken, bosse: z.bosse, superda: z.superda });
-  const packen = z => ({ karte: z.karte, w: z.lauf ? z.w - 1 : z.w, leben: z.leben, ...(z.lauf ? z.davor : stand(z)), boni: { ...z.boni }, besiegt: z.besiegt, wahl: z.wahl || null, held: [z.held.zx, z.held.zy] });
-  const auspacken = p => { const z = neu(p.karte); Object.assign(z, { w: p.w, geld: p.geld, leben: p.leben, glocken: p.glocken || 0, bosse: p.bosse || 0, superda: !!p.superda, vorrat: p.vorrat || [], boni: p.boni || {}, besiegt: p.besiegt || 0, wahl: p.wahl || null }); if (p.held) { z.held.x = z.held.zx = p.held[0]; z.held.y = z.held.zy = p.held[1]; } for (const [art, x, y, st, weg, v3, v4, wert, ziel, glanz, teile] of p.tuerme) { const t = turm(z, art, x, y, wert); Object.assign(t, { st, weg, v3, v4, ziel, glanz }); if (teile) t.teile = teile.map(([a, b, c, d]) => teil(t, { art: a, weg: b, v3: c, v4: d })); z.tuerme.push(t); } return z; };
+  const packen = z => ({ karte: z.karte, w: z.lauf ? z.w - 1 : z.w, leben: z.leben, ...(z.lauf ? z.davor : stand(z)), boni: { ...z.boni }, besiegt: z.besiegt, hund: z.hund, schule: z.schule, s3: z.s3, wahl: z.wahl || null, held: [z.held.zx, z.held.zy] });
+  const auspacken = p => { const z = neu(p.karte); Object.assign(z, { w: p.w, geld: p.geld, leben: p.leben, glocken: p.glocken || 0, bosse: p.bosse || 0, superda: !!p.superda, vorrat: p.vorrat || [], boni: p.boni || {}, besiegt: p.besiegt || 0, hund: p.hund !== false, schule: !!p.schule, s3: !!p.s3, wahl: p.wahl || null }); if (p.held) { z.held.x = z.held.zx = p.held[0]; z.held.y = z.held.zy = p.held[1]; } for (const [art, x, y, st, weg, v3, v4, wert, ziel, glanz, teile] of p.tuerme) { const t = turm(z, art, x, y, wert); Object.assign(t, { st, weg, v3, v4, ziel, glanz }); if (teile) t.teile = teile.map(([a, b, c, d]) => teil(t, { art: a, weg: b, v3: c, v4: d })); z.tuerme.push(t); } return z; };
   const turm = (z, art, x, y, wert) => ({ nr: z.nr++, art, x, y, st: 1, weg: '', v3: '', v4: '', wert, ziel: 'vorn', cd: .2, n: 0, aus: 0, hitze: 0, glanz: 0, uhr: 0, leistung: 0 });
   const teil = (t, a) => ({ nr: t.nr, art: a.art, x: t.x, y: t.y, st: 4, weg: a.weg, v3: a.v3, v4: a.v4, eltern: t, cd: .3, n: 0, hitze: 0, uhr: 0 });
 
   /* =============== Werte eines Turms aus Stufe, Richtung und Varianten =============== */
+  const deckung = (k, x, y, r) => { let n = 0; for (let s = .5; s < k.lang; s += .25) { const o = k.ort(s); if (Math.hypot(o[0] - x, o[1] - y) <= r) n++; } return n; };
   const ij = k => k === 'b' ? 1 : 0, lager = new Map();
   function werte(t) {
     if (t.art === 'super') return { s: 46 * 1.3 ** t.glanz, r: 4.2, t: .5, n: 5 }; if (t.art === 'fusion') return werte(t.teile[0]);
@@ -188,21 +189,23 @@ const Alarmkern = (() => {
     if (h.geht) return; if (h.fauch <= 0 && nah.length > 1) { h.fauch = 9; e.push(['fauch', h]); for (const g of nah) { treffen(z, g, heldKraft(z) * 2.2, h, e); if (g.hp > 0) frieren(g, .9, 1); } return; }
     if (h.cd <= 0) { h.cd = .36; h.n++; const g = nah.reduce((a, b) => b.s > a.s ? b : a); if (Math.abs(g.x - h.x) > .1) h.blick = Math.sign(g.x - h.x); e.push(['biss', h, g, h.n % 3]); treffen(z, g, heldKraft(z), h, e); }
   }
+  /* Wollknäuel: alle paar Sekunden einmal werfen, verheddert alle im Kreis, auch Verstecktes und Fliegendes */
+  const werfen = (z, x, y) => { if (z.wolle > 0 || z.tot) return false; z.wolle = WOLLE; z.knaeuel.push({ x, y, t: 0, d: .42 }); return true; };
   const heldHin = (z, k, x, y) => { z.held.zx = Math.max(-.2, Math.min(k.B - .8, x)); z.held.zy = Math.max(-.2, Math.min(k.H - .8, y)); };
   const tempo = g => { const G = GEGNER[g.art]; return g.eis > 0 || g.schlaf > 0 || g.tanz > 0 ? 0 : G.v * (g.lT > 0 ? 1 - g.langsam : 1); };
   function schritt(z, k, e) {
-    if (z.tot) return; if (z.minze > 0) z.minze = Math.max(0, z.minze - DT);
+    if (z.tot) return; if (z.minze > 0) z.minze = Math.max(0, z.minze - DT); if (z.wolle > 0) z.wolle = Math.max(0, z.wolle - DT);
     if (z.lauf) { z.t += DT; while (z.kommen.length && z.kommen[0].t <= z.t) { const q = z.kommen.shift(); z.gegner.push(gegner(z, q.art, 0, q.hp, q.w, q.glocke)); } }
     /* Nachtjägerinnen (auch in Fusionen) und der Superturm leuchten Verstecktes an */
     const jaeger = z.tuerme.filter(t => t.aus <= 0 && (t.art === 'nacht' || t.art === 'super' || (t.teile && t.teile.some(p => p.art === 'nacht')))), zoll = z.tuerme.filter(t => t.art === 'nacht' && t.v4 === 'b' && t.weg === 'b');
     for (const g of z.gegner) {
-      if (g.hp <= 0) continue; const G = GEGNER[g.art]; g.alt += DT; g.weh = Math.max(0, g.weh - DT); for (const f of ['licht', 'warm', 'halt', 'bruch', 'eis', 'schlaf', 'tanz', 'lT']) if (g[f] > 0) g[f] -= DT; if (g.warte) { const w = g.warte, t = g.warteT; g.warte = 0; g.hp -= w * (farben(t).includes(G.farbe) ? 2 : 1); g.weh = .12; if (g.hp <= 0) { umfallen(z, g, t, e); continue; } }
+      if (g.hp <= 0) continue; const G = GEGNER[g.art]; g.alt += DT; g.weh = Math.max(0, g.weh - DT); for (const f of ['licht', 'warm', 'halt', 'bruch', 'eis', 'schlaf', 'tanz', 'lT', 'wolle']) if (g[f] > 0) g[f] -= DT; if (g.warte) { const w = g.warte, t = g.warteT; g.warte = 0; g.hp -= w * (farben(t).includes(G.farbe) ? 2 : 1); g.weh = .12; if (g.hp <= 0) { umfallen(z, g, t, e); continue; } }
       if (g.giftT > 0) { g.giftT -= DT; g.uhr = (g.uhr || 0) + DT; if (g.giftQ && g.giftQ.gl) bremsen(g, g.giftQ.gl, .2); if (g.uhr >= .5) { g.uhr -= .5; treffen(z, g, g.gift * g.stapel * .5, g.giftTurm, e, 'gift'); e.push(['gift', g]); if (g.hp <= 0) continue; } if (g.giftT <= 0) { g.stapel = 0; g.giftQ = null; } }
       g.s += tempo(g) * DT; const o = k.ort(g.s); g.dx = o[2]; g.dy = o[3]; g.x = o[0] - o[3] * g.seit; g.y = o[1] + o[2] * g.seit;
       if (g.tief) for (const t of jaeger) if (Math.hypot(g.x - t.x, g.y - t.y) <= weite(z, t) + .5) { if (g.licht <= 0) e.push(['entdeckt', g, t]); g.licht = .6; break; }
       if (!g.zoll) for (const t of zoll) if (Math.hypot(g.x - t.x, g.y - t.y) <= weite(z, t)) { g.zoll = 1; z.geld += 2; e.push(['muenze', t, 2]); break; }
       if (G.boss && g.art !== 'wanne') { g.kraft += DT; if (g.kraft >= 5) { const l = z.tuerme.filter(t => Math.hypot(t.x - g.x, t.y - g.y) < 2.3 && t.aus <= 0).sort((a, b) => b.wert - a.wert).slice(0, g.art === 'arzt' ? 2 : 3); if (l.length) { g.kraft = 0; for (const t of l) t.aus = g.art === 'arzt' ? 3.2 : 2; e.push(['lahm', g, l]); } } }
-      if (g.s >= k.lang) { g.hp = -1; g.durch = 1; z.leben -= G.weh; z.weg2++; e.push(['durch', g, G.weh]); if (z.leben <= 0) { z.leben = 0; z.ergebnis = { w: z.w - 1, p: anteil(z) }; z.tot = true; e.push(['ende']); return; } }
+      if (g.s >= k.lang && z.hund) { z.hund = false; z.hundlauf = { s: k.lang, x: g.x, y: g.y, drin: new Set() }; g.s = k.lang - .05; e.push(['hund', g]); } else if (g.s >= k.lang && z.hundlauf) g.s = k.lang - .05; else if (g.s >= k.lang) { g.hp = -1; g.durch = 1; z.leben -= G.weh; z.weg2++; e.push(['durch', g, G.weh]); if (z.leben <= 0) { z.leben = 0; z.ergebnis = { w: z.w - 1, p: anteil(z) }; z.tot = true; e.push(['ende']); return; } }
     }
     heldSchritt(z, e);
     const flott = z.minze > 0 ? 2 : 1; for (const t of z.tuerme) { if (t.aus > 0) { t.aus -= DT; continue; } for (const p of t.teile || [t]) { p.cd -= DT * flott; if (p.cd <= 0) p.cd = handeln(z, k, p, e) ? werte(p).t : .08; } if (t.st === 5) { t.uhr += DT * flott; if (t.uhr >= SPEZ) t.uhr = spezial(z, k, t, e) ? 0 : SPEZ - .3; } }
@@ -210,12 +213,14 @@ const Alarmkern = (() => {
     for (const w of z.wolken) { w.t += DT; if (w.t > .15 && w.t < w.d) for (const g of z.gegner) if (g.hp > 0 && !w.drin.has(g.nr) && siehtMan(g) && Math.hypot(g.x - w.x, g.y - w.y) < w.r + .1) { w.drin.add(g.nr); vergiften(g, w.q.s, w.q.d, w.q.n, w.turm, w.q); treffen(z, g, w.q.s * (w.q.sofort || .5), w.turm, e); } }
     for (const p of z.pfuetzen) { p.t -= DT; p.uhr += DT; const aetz = p.a && p.uhr >= .5; if (aetz) p.uhr = 0; for (const g of z.gegner) if (g.hp > 0 && !GEGNER[g.art].luft && Math.hypot(g.x - p.x, g.y - p.y) < p.r) { bremsen(g, p.l, .25); if (aetz) treffen(z, g, p.a * .5, p.turm, e, 'gift'); } }
     for (const l of z.lawinen) { l.s -= 7 * DT; const o = k.ort(Math.max(0, l.s)); l.x = o[0]; l.y = o[1]; for (const g of z.gegner) if (g.hp > 0 && !l.drin.has(g.nr) && Math.hypot(g.x - l.x, g.y - l.y) < .95) { l.drin.add(g.nr); g.licht = Math.max(g.licht, .3); treffen(z, g, l.d, l.turm, e); if (g.hp > 0) { bremsen(g, .5, 2); schieben(g, .6); } } }
+    if (z.hundlauf) { const h = z.hundlauf; h.s -= 8.5 * DT; const o = k.ort(Math.max(0, h.s)); h.x = o[0]; h.y = o[1]; h.dx = -o[2]; h.dy = -o[3]; for (const g of z.gegner) if (g.hp > 0 && !h.drin.has(g.nr) && g.s >= h.s - .5) { h.drin.add(g.nr); const B = GEGNER[g.art].boss; e.push(['gebissen', g]); treffen(z, g, B ? g.max * .2 : g.hp + 1, null, e, 'topf'); if (B) g.s = Math.max(.3, g.s - 7); } if (h.s <= k.lang - 13) z.hundlauf = null; }
+    for (const p of z.knaeuel) { p.t += DT; if (p.t >= p.d) { p.fertig = 1; let n = 0; const s = 22 * haerte(z.w); for (const g of z.gegner) if (g.hp > 0 && Math.hypot(g.x - p.x, g.y - p.y) < 1.3) { n++; g.licht = Math.max(g.licht, 3); treffen(z, g, s, null, e, 'topf'); if (g.hp > 0) { bremsen(g, .6, 3.2); g.wolle = 3.2; } } e.push(['wolle', p.x, p.y, n]); } } z.knaeuel = z.knaeuel.filter(p => !p.fertig);
     for (const p of z.toepfe) { p.t -= DT; if (p.t <= 0) { p.fertig = 1; e.push(['topf', p.x, p.y]); const s = 90 * haerte(z.w) + 40; for (const g of z.gegner) if (g.hp > 0 && Math.hypot(g.x - p.x, g.y - p.y) < 1.5) treffen(z, g, s, null, e, 'topf'); } }
     z.kugeln = z.kugeln.filter(q => !q.fertig); z.wolken = z.wolken.filter(w => w.t < w.d); z.pfuetzen = z.pfuetzen.filter(p => p.t > 0).slice(-14); z.lawinen = z.lawinen.filter(l => l.s > l.bis); z.toepfe = z.toepfe.filter(p => !p.fertig); z.gegner = z.gegner.filter(g => g.hp > 0);
     if (z.lauf && !z.kommen.length && !z.gegner.length) {
       z.lauf = false; let plus = 24 + z.w * 4; for (const t of z.tuerme) for (const p of t.teile || [t]) if (p.art === 'nacht' && p.weg === 'b') plus += werte(p).g; const zins = z.boni.zins ? Math.min(90, Math.floor(z.geld * .08 * z.boni.zins)) : 0; z.geld += plus + zins; if (z.w % 5 === 0) z.wahl = jokerWahl(z); e.push(['geschafft', z.w, plus + zins]);
     }
   }
-  return { DT, LEBEN, ENDE, FUSION, SUPER, GLOCKEN, SPEZ, BOSSALLE, TURM, ARTEN, PAAR, GEGNER, KARTEN, JOKER, FARBNAME, ALLE, FUER, karteBauen, welle, haerte, farbenDer, artenDer, neu, packen, auspacken, werte, farben, weite, preis, optionen, erloes, bauen, aufwerten, verkaufen, partner, fusionieren, fusionspreis, katzenVon, paarVon, nameVon, los, darfLos, fruehgeld, anteil, schritt, ziele, kann, jokerWahl, jokerNehmen, jokerLos, tempo, gleichung, heldHin, heldKraft };
+  return { DT, LEBEN, ENDE, FUSION, SUPER, GLOCKEN, SPEZ, WOLLE, BOSSALLE, TURM, ARTEN, PAAR, GEGNER, KARTEN, JOKER, FARBNAME, ALLE, FUER, karteBauen, welle, haerte, farbenDer, artenDer, neu, packen, auspacken, werte, farben, weite, preis, optionen, erloes, bauen, aufwerten, verkaufen, partner, fusionieren, fusionspreis, katzenVon, paarVon, nameVon, los, darfLos, fruehgeld, anteil, schritt, ziele, kann, jokerWahl, jokerNehmen, jokerLos, tempo, gleichung, heldHin, heldKraft, werfen, deckung };
 })();
 if (typeof module !== 'undefined') module.exports = Alarmkern;
