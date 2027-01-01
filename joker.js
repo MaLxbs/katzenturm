@@ -18,7 +18,7 @@ const Joker = (() => {
   /* Geheimjoker bleiben geheim, bis sie zum ersten Mal eingesetzt wurden */
   const kennt = k => !Laden.GEHEIM[k] || Konto.von(Liste.merk.name || '').z.includes(k), GEHEIM = '<rect x="4" y="4" width="40" height="40" rx="10" fill="#3b2f6f" stroke="#0d2b33" stroke-width="3"/><path d="M17 19c0-9 15-9 15 0 0 6-7 5-7 11" fill="none" stroke="#ff8ad0" stroke-width="5" stroke-linecap="round"/><circle cx="25" cy="37" r="3" fill="#ff8ad0"/>';
   const bild = k => { const i = kennt(k) ? INFO[k] : { svg: GEHEIM }; if (i.bild) { const b = el('img'); b.src = `katzen/${i.bild}.webp`; b.alt = ''; return b; } const s = el('span', 'zeichen'); s.innerHTML = `<svg viewBox="0 0 48 48" aria-hidden="true">${i.svg}</svg>`; return s; };
-  const grund = () => Liste.spiel === 'katapult' ? ['schubs', 'nochmal', 'frage'] : ['maja', 'tape', 'frage'];
+  const grund = () => Liste.spiel === 'golf' ? [] : Liste.spiel === 'katapult' ? ['schubs', 'nochmal', 'frage'] : ['maja', 'tape', 'frage'];
   let uhr = 0, fertig = null;
   function vorrat(j, sticks) {
     const v = $('vorrat'), l = Object.keys(INFO).filter(k => j[k] || grund().includes(k)), sig = l.map(k => k + (j[k] || 0) + kennt(k)).join() + '|' + sticks; if (v.dataset.sig === sig) return; v.dataset.sig = sig;

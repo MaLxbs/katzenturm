@@ -1,7 +1,7 @@
 'use strict';
 {
 const $ = id => document.getElementById(id);
-const kat = () => Liste.spiel === 'katapult', AUSSEN = ['start', 'ende', 'menue'];      // zweites Spiel: katapult.js
+const kat = () => Liste.spiel === 'katapult', golf = () => Liste.spiel === 'golf', AUSSEN = ['start', 'ende', 'menue', 'golf'];      // zweites Spiel: katapult.js
 const RUHIG = matchMedia('(prefers-reduced-motion: reduce)'), MAUS = matchMedia('(pointer: fine)').matches;
 const TINTE = '#0d2b33', ROT = '#e8412f', GELB = '#ffcf2b', PAPIER = '#fffdf8';
 const GROSS = '"Lilita One","Arial Black",Impact,sans-serif', KLEIN = 'Nunito,"Trebuchet MS",sans-serif';
@@ -61,10 +61,10 @@ function verkleiden(art) {
   const k = Gaeste.SILVESTER && l.includes('avi-party') && Math.random() < .4 ? 'avi-party' : l[Math.floor(Math.random() * l.length)]; S.seitKost = 0; S.kostAlt = [k, ...S.kostAlt].slice(0, 5); return k;
 }
 const TITEL = [[4000, 'Mondkatze'], [2500, 'Dosenöffner-Legende'], [1500, 'Schnurrmeister'], [900, 'Dachkatze'], [500, 'Kratzbaum-Kletterer'], [200, 'Leckerli-Praktikant'], [0, 'Fußmatte']];
-const titel = cm => (kat() ? Katapult.TITEL : TITEL).find(t => cm >= t[0])[1];
+const titel = cm => (golf() ? Golf.TITEL : kat() ? Katapult.TITEL : TITEL).find(t => cm >= t[0])[1];
 const STOER = { wind: 'Achtung, Windböe!', robo: 'Achtung, Saugroboter!', gurke: 'Gurkenalarm!', laser: 'Achtung, Laserpointer!' };
 const VERGLEICH = [[35, 'ein Gartenzwerg'], [80, 'ein Küchentisch'], [185, 'ein Kühlschrank'], [250, 'eine Zimmerdecke'], [320, 'ein Elefant'], [550, 'eine Giraffe'], [850, 'ein Einfamilienhaus'], [1000, 'der Zehner im Freibad'], [1500, 'ein fünfstöckiges Haus'], [2600, 'das Brandenburger Tor'], [4600, 'die Freiheitsstatue ohne Sockel'], [5600, 'der Schiefe Turm von Pisa'], [9800, 'die Frauenkirche in München'], [15700, 'der Kölner Dom']];
-const meter = cm => kat() ? Katapult.zeigM(cm / 10) : (cm / 100).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' m';
+const meter = cm => golf() ? Golf.punkte(cm) : kat() ? Katapult.zeigM(cm / 10) : (cm / 100).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' m';
 const katzen = n => n === 1 ? '1 Katze' : n + ' Katzen';
 
 /* =============== Zustand =============== */
@@ -167,8 +167,11 @@ function startbild() {
   $('name').value = S.name || Liste.merk.name || ''; bild('start'); anzeigen(); einstellen();
 }
 /* Musik und Kulisse: was im Laden gewählt wurde, sonst was zum Spiel passt */
-const stueck = () => Konto.extra(S.name || Liste.merk.name, 's') || (kat() ? 'flug' : 'turm');
+const stueck = () => Konto.extra(S.name || Liste.merk.name, 's') || (golf() ? 'golf' : kat() ? 'flug' : 'turm');
+/* Minigolf hat seine eigene Leinwand (golf.js); hier bleibt nur der Thronsaal davor */
+function golfen(liste) { neuerStand(); Musik.waehle(stueck()); Musik.an(1); Musik.leise(false); $('spruchform').hidden = true; bild('golf'); Golf.start(S.name, () => { startbild(); }, liste); }
 function losgehts() {
+  if (golf()) return golfen(false);
   const hof = S.bild === 'start' ? S.hof : null; neuerStand(); Musik.waehle(stueck());
   if (kat()) { S.hof = null; S.blitz = 1; S.runde = hof ? 1 : (S.runde || 1) + 1; if (hof) Ton.miau(hof.art || 'maja', 'froh'); }
   else if (hof) { S.abflug = { t: 0, art: hof.art, id: hof.id }; for (const q of hof.seite) S.weg.push({ art: q.art, id: hof.id || undefined, flip: q.flip, x: q.x, y: q.y, vx: (Math.sign(q.x) || 1) * 110, vy: 190, dreh: 0, w: (Math.sign(q.x) || 1) * 1.6, t: 0, sprung: true }); Ton.miau(hof.art || 'maja', hof.art ? 'froh' : 'kurz'); S.runde = 1; } else S.runde = (S.runde || 1) + 1;
@@ -671,6 +674,7 @@ function laufen(t) {
   requestAnimationFrame(laufen); const dt = Math.min(.06, Math.max(0, (t - vorher) / 1000)); vorher = t; if (!V.W || !Z) return;
   S.zoom *= Math.exp(-6 * dt); S.blitz *= Math.exp(-7 * dt); if (S.stopp > 0) S.stopp -= dt;
   if (!S.pause && !Station.offen) { Meme.schritt(dt, S.bild === 'spiel' && !S.rettung && !S.finale && S.tippBis < S.zeit && (!kat() || Katapult.ruhig)); if (!Meme.voll && !kat()) Gaeste.schritt(dt, S, V); rest += dt * (Meme.voll ? Meme.tempo : S.rettung ? .13 : S.stopp > 0 ? .05 : S.eile ? 3 : 1); while (rest >= 1 / 120) { schritt(1 / 120); rest -= 1 / 120; } }
+  if (S.bild === 'golf') { if (Musik.laeuft) Musik.setze(Golf.schwung, false, false, false); return; }
   if (Musik.laeuft && S.bild === 'menue') Musik.setze(3, false, false, false); else if (Musik.laeuft && kat()) Musik.setze(AUSSEN.includes(S.bild) ? 1 : Katapult.stufe, Katapult.wild, S.finale, Katapult.zeitlupe); else if (Musik.laeuft) { Musik.setze(S.bild === 'start' || S.bild === 'ende' ? 1 : S.hoehe < 200 ? 0 : S.hoehe < 500 ? 1 : S.hoehe < 1000 ? 2 : 3, S.rausch > 0, S.finale, !!S.rettung); }
   const e = 1 - Math.exp(-7 * dt); for (const a of ['k', 'fy', 'cx']) F[a] += (Z[a] - (a === 'fy' && S.rettung ? V.H * .17 : 0) - F[a]) * e;
   if (S.tippBis < S.zeit) $('tipp').classList.add('aus'); if (S.bild === 'start') schauSchritt(S.zeit); malen(); if (S.bild === 'menue') menueKarten(S.zeit); if (S.bild === 'spiel' && !kat() && S.joker.zeit > 0 && !S.rettung) Joker.film.nimm(cv, S.zeit); if (S.wunder && S.wunder.art === 'zeit') { c.setTransform(V.dpr, 0, 0, V.dpr, 0, 0); Joker.spulen(c, V, Math.min(1, S.wunder.t / S.wunder.dauer), S.zeit); } if (Meme.voll !== $('spiel').classList.contains('meme')) $('spiel').classList.toggle('meme', Meme.voll);
@@ -682,9 +686,9 @@ const HERZEN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21C-4 1
 const KOEPFE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4l5 4q4-1.500 8 0l5-4v10q-1 7-9 7t-9-7z"/></svg>'.repeat(3);
 /* Alles, was je Spiel anders heißt */
 function beschriften() {
-  const k = kat(), t = $('titel').querySelector('text'); $('spiel').dataset.spiel = Liste.spiel; $('leben').innerHTML = k ? KOEPFE : HERZEN; setze(t, k ? 'Katzapult' : 'Katzenturm'); t.setAttribute('textLength', k ? 318 : 352); $('titel').firstElementChild.setAttribute('aria-label', k ? 'Das Katzapult' : 'Der Katzenturm');
-  $('regel').textContent = k ? 'Drei Katzen, drei Schüsse. Zieh sie nach hinten, lass los und pups sie weiter. Die Meter zählen zusammen.' : MAUS ? 'Ein Klick oder die Leertaste lässt die Katze am Kran fallen. Dreimal daneben oder Turm gekippt: Schluss.' : 'Tippe, und die Katze am Kran fällt. Dreimal daneben oder Turm gekippt: Schluss.';
-  $('leer').textContent = k ? 'Noch ist hier niemand. Der erste Flug ist automatisch der Rekord.' : 'Noch ist hier niemand. Der erste Turm ist automatisch der Rekord.'; $('auftrag').hidden = true; setze($('listentitel'), k ? 'Katzapult' : 'Katzenturm');
+  const k = kat(), t = $('titel').querySelector('text'); $('spiel').dataset.spiel = Liste.spiel; $('leben').innerHTML = k ? KOEPFE : HERZEN; const mg = golf(); setze(t, mg ? 'Minigolf' : k ? 'Katzapult' : 'Katzenturm'); t.setAttribute('textLength', mg ? 268 : k ? 318 : 352); $('titel').firstElementChild.setAttribute('aria-label', mg ? 'Minigolf' : k ? 'Das Katzapult' : 'Der Katzenturm'); $('bahnknopf').hidden = !mg;
+  $('regel').textContent = mg ? 'Zieh nach hinten, stoß den Ball ins Loch. Je weniger Schläge, desto mehr Punkte. Jede Bahn hat ihre eigene Bestenliste.' : k ? 'Drei Katzen, drei Schüsse. Zieh sie nach hinten, lass los und pups sie weiter. Die Meter zählen zusammen.' : MAUS ? 'Ein Klick oder die Leertaste lässt die Katze am Kran fallen. Dreimal daneben oder Turm gekippt: Schluss.' : 'Tippe, und die Katze am Kran fällt. Dreimal daneben oder Turm gekippt: Schluss.';
+  $('leer').textContent = mg ? 'Noch ist hier niemand. Die erste geschaffte Bahn ist automatisch der Rekord.' : k ? 'Noch ist hier niemand. Der erste Flug ist automatisch der Rekord.' : 'Noch ist hier niemand. Der erste Turm ist automatisch der Rekord.'; $('auftrag').hidden = true; setze($('listentitel'), mg ? 'Minigolf' : k ? 'Katzapult' : 'Katzenturm');
 }
 const setze = (el, t) => { if (el.textContent !== t) el.textContent = t; };
 function kopf() {
@@ -697,24 +701,24 @@ function kopf() {
 const seit = am => { if (!am) return 'Auf dem Thron'; const tag = t => Math.floor((t - new Date(t).getTimezoneOffset() * 6e4) / 864e5), n = tag(Date.now()) - tag(am); return n < 1 ? 'Seit heute auf dem Thron' : n === 1 ? 'Seit gestern auf dem Thron' : `Seit ${n} Tagen auf dem Thron`; };
 function anzeigen() {      // alles, was von Bestenliste und Namen abhängt
   const s = spitze(), k = Liste.koenig(), z = Liste.zeilen(), n = Liste.sauber($('name').value), ich = n ? Liste.schluessel(n) : '', live = Liste.zustand === 'live';
-  setze($('s1'), k ? live ? seit(k.am) : 'Bestwert auf diesem Gerät' : ''); if (!$('s2').classList.contains('flacker')) namensschild(k ? k.name : { laedt: 'Rekord wird geladen …', live: 'Der Thron ist frei', weg: 'Rekord gerade nicht abrufbar' }[Liste.zustand]); setze($('s2b'), k ? meter(k.cm) : ''); $('schild').classList.toggle('gala', !!k);
-  setze($('s3'), k ? live ? k.abgewehrt ? `${k.abgewehrt} ${k.abgewehrt === 1 ? 'Angriff' : 'Angriffe'} abgewehrt` : 'Noch kein Angriff abgewehrt' : '' : live ? kat() ? 'Der erste Flug regiert.' : 'Der erste Turm regiert.' : '');
+  setze($('s1'), k ? golf() ? 'Auf den meisten Bahnen vorn' : live ? seit(k.am) : 'Bestwert auf diesem Gerät' : ''); if (!$('s2').classList.contains('flacker')) namensschild(k ? k.name : { laedt: 'Rekord wird geladen …', live: 'Der Thron ist frei', weg: 'Rekord gerade nicht abrufbar' }[Liste.zustand]); setze($('s2b'), k ? meter(k.cm) : ''); $('schild').classList.toggle('gala', !!k);
+  setze($('s3'), k && golf() ? `${Liste.gespielt(k.id)} von ${BAHNEN.length} Bahnen geschafft` : k ? live ? k.abgewehrt ? `${k.abgewehrt} ${k.abgewehrt === 1 ? 'Angriff' : 'Angriffe'} abgewehrt` : 'Noch kein Angriff abgewehrt' : '' : live ? golf() ? 'Die erste Bahn regiert.' : kat() ? 'Der erste Flug regiert.' : 'Der erste Turm regiert.' : '');
   $('spruch').hidden = !(k && k.spruch); setze($('spruch'), k && k.spruch ? `„${k.spruch}“` : '');
-  setze($('frage'), !k ? 'Wer spielt?' : k.id === ich ? 'Dein Thron! Noch höher?' : `Wer stürzt ${k.name} vom Thron?`); setze($('los'), k && k.id !== ich ? 'Angreifen' : 'Los geht’s');
-  const best = n && Liste.bestwert(n); if (n || !$('namehinweis').dataset.fehlt) { $('namehinweis').textContent = best ? `Bestwert von ${n}: ${meter(best)}.${k && k.id !== ich && k.cm >= best ? ` Es fehlen ${meter(k.cm - best + 1)}.` : ''}` : ''; delete $('namehinweis').dataset.fehlt; }
+  setze($('frage'), !k ? 'Wer spielt?' : k.id === ich ? golf() ? 'Dein Thron! Noch mehr Bahnen?' : 'Dein Thron! Noch höher?' : `Wer stürzt ${k.name} vom Thron?`); setze($('los'), k && k.id !== ich ? 'Angreifen' : 'Los geht’s');
+  const best = n && Liste.bestwert(n); if (n || !$('namehinweis').dataset.fehlt) { $('namehinweis').textContent = best ? `${golf() ? `${n} ist auf ${best === 1 ? 'einer Bahn' : meter(best)} vorn.` : `Bestwert von ${n}: ${meter(best)}.`}${k && k.id !== ich && k.cm >= best ? ` Es fehlen ${meter(k.cm - best + 1)}.` : ''}` : ''; delete $('namehinweis').dataset.fehlt; }
   albumText(); $('regel').hidden = !!Liste.merk.namen.length;      // wer schon gespielt hat, kennt die Regeln
   S.ich = S.bild === 'start' ? Liste.schluessel(n || Liste.merk.name || '') : ''; if (S.bild === 'start') { hofstaat(); if (live) thronwache(k); }
   if (S.bild === 'menue') menueFuellen(); const namen = Liste.merk.namen; $('namen').hidden = namen.length < 2; $('namen').replaceChildren(...(namen.length < 2 ? [] : namen).map(x => { const b = document.createElement('button'); b.type = 'button'; b.textContent = x; b.setAttribute('aria-pressed', x === n); b.onclick = () => { $('name').value = x; anzeigen(); }; return b; }));
   $('stand').textContent = { laedt: 'Wird geladen …', live: Liste.TEST && kat() ? 'Probefassung: Die meisten Werte hier sind nur Beispiele.' : Liste.darf === false ? 'Live für alle. Eintragen können sich nur eingeladene Mitspieler.' : 'Live für alle, die das Spiel öffnen.', weg: 'Die gemeinsame Liste ist gerade nicht erreichbar. Bis dahin zählt nur dieses Gerät.' }[Liste.zustand];
-  $('leer').hidden = !!z.length || Liste.zustand === 'laedt'; $('ehrung').hidden = !k; if (k) { setze($('ehrname'), `Es lebe ${k.name}!`); setze($('ehrwert'), `${meter(k.cm)} ${kat() ? 'weit' : 'hoch'}, Outfits im Wert von ${Konto.wert(k.id).toLocaleString('de-DE')} Katzensticks`); if (!$('liste').hidden) Laden.standbild($('ehrbild'), k.id, true); } reihen($('rangliste'), z.slice(0, 50).map((e, i) => [i, e]), true); $('ordnen').hidden = !Liste.darfOrdnen || !z.length; if (!Liste.darfOrdnen || !z.length) ordnen = false;
-  $('ordnen').textContent = ordnen ? 'Fertig' : 'Einträge löschen'; if (S.bild === 'ende') auszug(); if (S.bild === 'spiel') kopf();
+  $('leer').hidden = !!z.length || Liste.zustand === 'laedt'; $('ehrung').hidden = !k; if (k) { setze($('ehrname'), `Es lebe ${k.name}!`); setze($('ehrwert'), `${meter(k.cm)}${golf() ? '' : kat() ? ' weit' : ' hoch'}, Outfits im Wert von ${Konto.wert(k.id).toLocaleString('de-DE')} Katzensticks`); if (!$('liste').hidden) Laden.standbild($('ehrbild'), k.id, true); } reihen($('rangliste'), z.slice(0, 50).map((e, i) => [i, e]), true); $('ordnen').hidden = !Liste.darfOrdnen || !z.length; if (!Liste.darfOrdnen || !z.length) ordnen = false;
+  $('ordnen').textContent = ordnen ? 'Fertig' : 'Einträge löschen'; if (S.bild === 'ende') auszug(); if (S.bild === 'spiel') kopf(); if (S.bild === 'golf') Golf.auffrischen();
 }
 /* Merkt sich, ob jemand von diesem Gerät auf dem Thron saß, und meldet den Sturz genau einmal */
 let gestuerzt = null;
 function thronwache(k) {
   const m = Liste.merk, e = Liste.eigen, war = e.thron, hier = k && m.namen.some(n => Liste.schluessel(n) === k.id);
-  if (war && war.id && k && k.id !== war.id && !hier && k.cm > war.cm && $('sturz').hidden) {
-    gestuerzt = war; const mehrere = m.namen.length > 1; $('sturztext').textContent = `${k.name} hat ${mehrere ? war.name : 'dich'} vom ${kat() ? 'Katzapult' : 'Katzenturm'}-Thron gestoßen!`; $('sturzhoehe').textContent = `${meter(k.cm)} statt ${meter(war.cm)}`; $('sturz').hidden = false; $('zurueck').focus({ preventScroll: true });
+  if (war && war.id && k && k.id !== war.id && !hier && (golf() || k.cm > war.cm) && $('sturz').hidden) {
+    gestuerzt = war; const mehrere = m.namen.length > 1; $('sturztext').textContent = `${k.name} hat ${mehrere ? war.name : 'dich'} vom ${golf() ? 'Minigolf' : kat() ? 'Katzapult' : 'Katzenturm'}-Thron gestoßen!`; $('sturzhoehe').textContent = golf() ? `${meter(k.cm)} gegen ${meter(Liste.bestwert(war.name))}` : `${meter(k.cm)} statt ${meter(war.cm)}`; $('sturz').hidden = false; $('zurueck').focus({ preventScroll: true });
   }
   const neu = hier ? { id: k.id, name: k.name, cm: k.cm } : ''; if (JSON.stringify(neu) !== JSON.stringify(war)) { e.thron = neu; Liste.sichern(); }
 }
@@ -781,14 +785,15 @@ $('frageknopf').onclick = $('regelpause').onclick = nachlesen; $('startfrage').o
 $('pauseknopf').onclick = () => pausieren(true); $('weiter').onclick = () => pausieren(false); $('aufhoeren').onclick = () => { S.pause = false; $('pause').hidden = true; if (S.hoehe > 0) { S.plan = []; S.art = S.fall = null; S.bild = 'ruhe'; ende(); } else startbild(); };
 const tonStellen = () => { const an = Liste.merk.laut; Ton.an = an; $('tonknopf').setAttribute('aria-pressed', an); $('tonmenue').setAttribute('aria-pressed', an); $('tonmenue').setAttribute('aria-label', an ? 'Ton ausschalten' : 'Ton einschalten'); $('tonknopf').setAttribute('aria-label', an ? 'Ton ausschalten' : 'Ton einschalten'); $('tonpause').textContent = an ? 'Ton ausschalten' : 'Ton einschalten'; };
 $('tonmenue').onclick = $('tonknopf').onclick = $('tonpause').onclick = () => { Liste.merk.laut = !Liste.merk.laut; Liste.sichern(); tonStellen(); Ton.klick(); if (Ton.an && S.bild === 'spiel') { Musik.an(0); Musik.leise(S.pause); } else if (Ton.an && S.bild === 'menue') { Ton.wach(); menuemusik(); } };
-const whatsapp = t => { const l = document.createElement('a'); l.href = 'https://wa.me/?text=' + encodeURIComponent(`${t} ${location.origin + location.pathname}${kat() ? '#katapult' : ''}`); l.target = '_blank'; l.rel = 'noopener'; l.click(); };
-$('einladen').onclick = () => { const s = spitze(); whatsapp(kat() ? s ? `${s.name} hat Avi, Kaya und Maja ${meter(s.cm)} weit geschossen. Schaffst du mehr?` : 'Schieß Avi, Kaya und Maja mit dem Katzapult durch die Gegend. Wie weit kommst du?' : s ? `${s.name} sitzt mit ${meter(s.cm)} auf dem Katzenthron. Stürzt du ${s.name}?` : 'Staple Avi, Kaya und Maja beim Katzenturm. Wie hoch kommst du?'); };
+const whatsapp = Golf.teilen = (t, bahn = '') => { const l = document.createElement('a'); l.href = 'https://wa.me/?text=' + encodeURIComponent(`${t} ${location.origin + location.pathname}${kat() ? '#katapult' : golf() ? '#minigolf' + bahn : ''}`); l.target = '_blank'; l.rel = 'noopener'; l.click(); };
+$('einladen').onclick = () => { const s = spitze(); whatsapp(golf() ? s ? `${s.name} führt beim Katzen-Minigolf mit ${meter(s.cm)}. Holst du mehr Hole-in-Ones?` : 'Minigolf mit Avi, Kaya und Maja. Wer schafft die meisten Hole-in-Ones?' : kat() ? s ? `${s.name} hat Avi, Kaya und Maja ${meter(s.cm)} weit geschossen. Schaffst du mehr?` : 'Schieß Avi, Kaya und Maja mit dem Katzapult durch die Gegend. Wie weit kommst du?' : s ? `${s.name} sitzt mit ${meter(s.cm)} auf dem Katzenthron. Stürzt du ${s.name}?` : 'Staple Avi, Kaya und Maja beim Katzenturm. Wie hoch kommst du?'); };
 $('fordern').onclick = () => { const s = spitze(); whatsapp(s && s.id === Liste.schluessel(S.name) ? `Ich sitze mit ${meter(s.cm)} auf dem Katzenthron. Trau dich!` : kat() ? `Meine Katzen sind ${meter(Math.round(S.hoehe))} weit geflogen. Schaffst du mehr?` : `Mein Katzenturm ist ${meter(Math.round(S.hoehe))} hoch, mit ${katzen(S.anzahl)}. Schaffst du mehr?`); };
 cv.addEventListener('pointerdown', e => { if (e.button) return; e.preventDefault(); if (document.activeElement === $('name')) $('name').blur(); loslassen(e); if (kat() && S.bild === 'spiel') try { cv.setPointerCapture(e.pointerId); } catch { /* egal */ } });
 for (const [n, f] of [['pointermove', 'bewegt'], ['pointerup', 'los'], ['pointercancel', 'los']]) cv.addEventListener(n, e => { if (kat() && S.bild === 'spiel' && !S.pause && !S.halt) Katapult[f](e); });
 addEventListener('keyup', e => { if (kat() && S.bild === 'spiel' && [' ', 'Enter', 'ArrowDown'].includes(e.key)) Katapult.taste(false); });
 cv.addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('keydown', e => {
+  if (S.bild === 'golf' && !Regeln.offen && !Laden.offen) return;
   if (Regeln.offen) { if (e.key === 'Escape') Regeln.schliessen(); return; }
   if (Laden.offen) { if (e.key === 'Escape') Laden.zu(); return; }
   if (e.key === 'Escape') { if (!$('liste').hidden) listeZeigen(false); else pausieren(!S.pause); return; }
@@ -800,17 +805,18 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { pau
 new ResizeObserver(messen).observe($('spiel')); const blattwaechter = new ResizeObserver(einstellen); for (const id of ['start', 'ende', 'schild']) blattwaechter.observe($(id));
 
 /* =============== Menü: beide Spiele mit ihren Rekordhaltern =============== */
-function spielWaehlen(sp) { $('menue').classList.remove('vorhang'); Liste.spiel = sp; history.replaceState(null, '', location.pathname + location.search + (sp === 'katapult' ? '#katapult' : '')); startbild(); if (sp === 'katapult') Musik.laden('flug'); }
+function spielWaehlen(sp) { $('menue').classList.remove('vorhang'); Liste.spiel = sp; history.replaceState(null, '', location.pathname + location.search + (sp === 'katapult' ? '#katapult' : sp === 'golf' ? '#minigolf' : '')); startbild(); if (sp === 'katapult') Musik.laden('flug'); if (sp === 'golf') Musik.laden('golf'); }
 /* Beim allerersten Mal ist der Vorhang zu: Erst nach einem Tippen darf der Browser Musik machen */
 const menuemusik = () => { Musik.waehle('menue'); if (Ton.ac && Ton.an) Musik.an(3); };
 function menueZeigen() { S.hof = null; bild('menue'); menuemusik(); history.replaceState(null, '', location.pathname + location.search); menueFuellen(); }
 function menueFuellen() {
-  for (const b of document.querySelectorAll('#menue .karte')) { const sp = b.dataset.sp, k = Liste.koenig(sp), ich = Liste.merk.namen.some(n => Liste.schluessel(n) === (k && k.id)); setze(b.querySelector('.kname'), k ? k.name : { laedt: '…', live: 'Noch frei', weg: 'Nicht abrufbar' }[Liste.zustand]); setze(b.querySelector('.kwert'), k ? sp === 'katapult' ? Katapult.zeigM(k.cm / 10) : (k.cm / 100).toLocaleString('de-DE', { minimumFractionDigits: 2 }) + ' m' : ''); setze(b.querySelector('.kwas'), k ? ich ? 'Dein Rekord' : 'Rekord' : 'Rekord'); b.classList.toggle('dein', !!ich); }
+  for (const b of document.querySelectorAll('#menue .karte')) { const sp = b.dataset.sp, k = Liste.koenig(sp), ich = Liste.merk.namen.some(n => Liste.schluessel(n) === (k && k.id)); setze(b.querySelector('.kname'), k ? k.name : { laedt: '…', live: 'Noch frei', weg: 'Nicht abrufbar' }[Liste.zustand]); setze(b.querySelector('.kwert'), k ? sp === 'golf' ? Golf.punkte(k.cm) : sp === 'katapult' ? Katapult.zeigM(k.cm / 10) : (k.cm / 100).toLocaleString('de-DE', { minimumFractionDigits: 2 }) + ' m' : ''); setze(b.querySelector('.kwas'), sp === 'golf' ? k ? 'Auf den meisten Bahnen vorn' : 'Bester Spieler' : k && ich ? 'Dein Rekord' : 'Rekord'); b.classList.toggle('dein', !!ich); }
 }
 $('antippen').onclick = () => { Ton.wach(); Stimme.laden(); $('menue').classList.remove('vorhang'); Ton.tusch(); S.blitz = .8; konfetti(); menuemusik(); for (const [a, s] of [['avi', .1], ['kaya', .35], ['maja', .6]]) Ton.miau(a, 'kurz', s, .8); };
 for (const b of [$('albumknopf'), $('albumknopf2')]) b.onclick = () => { Ton.wach(); Ton.klick(); Album.zeigen(S.name || Liste.sauber($('name').value) || Liste.merk.name); };
 const albumText = () => { const n = S.name || Liste.sauber($('name').value) || Liste.merk.name; for (const b of [$('albumknopf'), $('albumknopf2')]) { b.hidden = !kat(); b.textContent = `Album ${Album.hat(n).length}/${Album.IDS.length}`; } };
 document.querySelectorAll('#menue .karte').forEach(b => { b.onclick = () => { Ton.wach(); Ton.held(); spielWaehlen(b.dataset.sp); }; });
+$('bahnknopf').onclick = () => { const n = Liste.sauber($('name').value); Ton.wach(); if (!n) { $('namehinweis').textContent = 'Erst dein Name: Freigeschaltete Bahnen gehören zu ihm.'; $('namehinweis').dataset.fehlt = 1; $('name').focus(); return; } S.name = Liste.merk.name = n; S.ich = ''; Liste.merk.namen = [n, ...Liste.merk.namen.filter(x => Liste.schluessel(x) !== Liste.schluessel(n))].slice(0, 5); Liste.sichern(); $('name').blur(); golfen(true); };
 $('menueladen').onclick = () => { const n = Liste.merk.name; if (!n) { spielWaehlen('turm'); zumLaden('', anzeigen); return; } zumLaden(n, () => { menueFuellen(); menuemusik(); }); };
 function menueHinten(T) { const kb = Math.max(1.5, Katapult.grund()); Welten.malen(c, { W: V.W, H: V.H, k: kb, kb, cx: V.W / 2, fy: V.H * .82, kx: RUHIG.matches ? 60 : 60 + (T * 26) % 5600, kam: 0, T: RUHIG.matches ? 0 : T, m: RUHIG.matches ? 3 : (60 + (T * 26) % 5600) / 20, puls: Musik.puls }, '');
   /* Vorhang: die drei hüpfen auf der Wiese, bis jemand tippt */
@@ -822,7 +828,8 @@ function menueKarten(T) {
   if (performance.now() - kartenAb < 33) return; kartenAb = performance.now(); for (const v of document.querySelectorAll('#menue canvas')) {
     const d = Math.min(window.devicePixelRatio || 1, 2), W = v.clientWidth, H = v.clientHeight; if (!W || !BILD.maja) continue; if (v.width !== Math.round(W * d)) { v.width = Math.round(W * d); v.height = Math.round(H * d); } const g = v.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); const k = H / 128, t = RUHIG.matches ? 1.2 : T;
     const katze = (n, x, y, s, dreh = 0, flip = 0) => { const i = BILD[n] && BILD[n].base, m = MASSE[n]; if (!i) return; g.save(); g.translate(x, y - 22 * s); g.rotate(dreh); g.translate(0, 22 * s); g.scale(flip ? -s : s, s); if (n === 'avi' && BILD.schwanz) { const z = MASSE.schwanz; g.drawImage(BILD.schwanz.base, -16.35 - z.ax, -6.8 - z.ay, z.w, z.h); } g.drawImage(i, -m.ax, -m.ay, m.w, m.h); g.restore(); };
-    if (v.dataset.sp === 'turm') {
+    if (v.dataset.sp === 'golf') Golf.menuekarte(g, W, H, t, katze);
+    else if (v.dataset.sp === 'turm') {
       const f = g.createLinearGradient(0, 0, 0, H); f.addColorStop(0, '#1f9296'); f.addColorStop(1, '#9fe0d4'); g.fillStyle = f; g.fillRect(0, 0, W, H); Welten.wolke(g, W * .13 + t * 3 % 30, H * .26, 13 * k, '#fff', .8); Welten.wolke(g, W * .86 - t * 2 % 24, H * .5, 16 * k, '#fff', .8); g.fillStyle = '#4fae4e'; g.fillRect(0, H - 9 * k, W, 20 * k); g.fillStyle = '#ffcf2b'; g.fillRect(W * .5 - 62 * k, 0, 7 * k, H); g.fillStyle = '#0d2b33'; for (let y = 6; y < 128; y += 9) g.fillRect(W * .5 - 62 * k, y * k, (y % 2 ? 4 : 2.500) * k, 1.200 * k);
       const w = Math.sin(t * 1.400) * 2.400, s = k * .78; let y = H - 7 * k; for (const [n, h, i] of [['kaya', 38, 0], ['avi', 34, 1], ['maja', 18, 2]]) { katze(n, W * .5 + w * i * k, y, s, w * .008 * i, i % 2); y -= h * s; } const q = (t % 2.600) / 2.600, fy = Math.min(y, -44 * s + (y + 44 * s) * (q * 1.700) ** 2); katze('kaya', W * .5 + w * 3 * k, q > .85 ? y : fy, s * .92, 0, 1);
     } else {
@@ -841,7 +848,7 @@ function auffrischen() {
 Regeln.binden({ BILD, ruhig: RUHIG.matches });
 Katapult.binden({ S, V, F, c, X, Y, cv, MAUS, RUHIG, TINTE, ROT, GELB, REIHE, KOENIG, KRONE, sticker, dick, ding, text, kasten, teil, fell, ring, wort, stick, spaeter, konfetti, sagen, kopf, setze, spitze, hoeher, wappen, nah, schluss, station: katStation, ziel: z => { Z = z; } });
 function los() {
-  S.name = ''; tonStellen(); $('probe').hidden = !Liste.TEST; Laden.start(); if (/katapult|turm/.test(location.hash)) spielWaehlen(location.hash.includes('katapult') ? 'katapult' : 'turm'); else { startbild(); menueZeigen(); }
+  S.name = ''; tonStellen(); $('probe').hidden = !Liste.TEST; Laden.start(); { const m = location.hash.match(/minigolf-(\d+)/); if (m) Golf.einladung = Number(m[1]); } if (/katapult|turm|minigolf/.test(location.hash)) spielWaehlen(location.hash.includes('katapult') ? 'katapult' : location.hash.includes('minigolf') ? 'golf' : 'turm'); else { startbild(); menueZeigen(); }
   Liste.start(anzeigen); auffrischen();
   laden().then(() => {
     figR = 0; messen(); ladenKost(); Meme.laden(); Gaeste.laden(); setTimeout(() => { Stimme.laden(); Musik.laden(); }, 1200);
