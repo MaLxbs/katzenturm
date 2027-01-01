@@ -280,13 +280,18 @@ button{cursor:pointer;touch-action:manipulation}
 @media(max-height:620px){.akarte canvas{height:48px}#apult{min-height:142px}#aturmreihe{margin-top:8px}}@media(min-width:900px){#apult{min-height:170px}.akarte canvas{height:70px}}@media(max-width:379px){.ktitel{font-size:26px}.ktitel small{font-size:12px;vertical-align:4px;margin-left:5px}.akopf{gap:5px;padding-inline:6px}.awert{padding-inline:6px;font-size:18px}.agleich{font-size:13px}#alos{min-width:80px;padding-inline:8px}}
 @media(max-height:480px) and (min-width:560px){#alarm{grid-template:auto minmax(0,1fr)/minmax(0,1fr) 318px}#alarm .akopf{grid-column:1/-1}#alarm .gbuehne{grid-area:2/1}#apult{grid-area:2/2;min-height:0;overflow:auto;border-top:0;border-left:3px solid var(--tinte)}#aturmreihe{grid-template-columns:repeat(3,minmax(0,1fr));gap:13px 6px;margin-top:13px}#aturm{bottom:auto;top:0;border-top:0;min-height:100%}}
 @media(prefers-reduced-motion:reduce){.akarte.gut .amarke,.ajoker{animation:none}}
+/* ---- Wer ist online ---- */
+.mkopf{display:grid;justify-items:center;gap:5px;grid-column:1/-1}.mkopf .mtitel{width:100%}#menue.vorhang #online{visibility:hidden}
+#online{display:flex;align-items:center;gap:9px;max-width:100%;min-height:38px;padding:4px 15px 4px 12px;border:3px solid var(--tinte);border-radius:20px;background:var(--papier);text-align:left;box-shadow:0 3px 0 rgba(13,43,51,.35)}#online:active{transform:translateY(2px);box-shadow:none}#online span{display:flex;align-items:baseline;gap:8px;min-width:0}#online b{flex:none;font:400 18px/1.15 var(--gross)}#online small{font-size:14px;font-weight:800;line-height:1.2;color:var(--matt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#online i,.okarte li>i{flex:none;width:13px;height:13px;border:2.5px solid var(--tinte);border-radius:50%;background:#c3ceca}#online.da i,.okarte ul:not(.oalt) li:not(.oleer)>i{background:#3fc45f}#online.wer i{animation:odran 1.6s ease-out infinite}#online.neu{background:var(--gelb)}@keyframes odran{0%{box-shadow:0 0 0 0 rgba(63,196,95,.75)}80%,100%{box-shadow:0 0 0 10px rgba(63,196,95,0)}}
+#onlinekarte{position:absolute;inset:0;z-index:8;display:grid;align-content:safe center;justify-items:center;padding:12px;background:rgba(13,43,51,.8);overflow:auto}#onlinekarte[hidden]{display:none}.okarte{margin:0;width:min(420px,100%)}.okarte .knopf{width:100%;margin-top:14px}.okarte h3{margin:14px 0 6px;font:400 18px/1.2 var(--gross);color:var(--matt)}.okarte ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}.okarte li{display:flex;align-items:center;gap:11px;padding:9px 11px;border:3px solid var(--tinte);border-radius:15px;background:#fff}.okarte li>span{flex:1;min-width:0}.okarte li b{display:block;font:400 20px/1.15 var(--gross);overflow-wrap:anywhere}.okarte li small{display:block;font-size:14.5px;font-weight:800;line-height:1.3;color:var(--matt)}.okarte .omit{flex:none;min-height:44px;padding:4px 14px 6px;border:3px solid var(--tinte);border-radius:13px;background:var(--gelb);font:400 18px/1 var(--gross)}.okarte .oleer{border-style:dashed;font-weight:800;line-height:1.35}.okarte .oalt{gap:5px}.okarte .oalt li{padding:3px 11px;border:0;background:none}.okarte .oalt b{font-size:17px}.okarte .oalt span{display:flex;align-items:baseline;gap:9px;flex-wrap:wrap}
+@media(max-height:480px) and (min-width:600px){.mkopf{grid-template-columns:auto auto;justify-content:center;align-items:center;gap:14px}.mkopf .mtitel{width:250px}}
 </style>
 <h1 id="titel"><svg viewBox="0 0 400 92" role="img" aria-label="Der Katzenturm"><text x="200" y="70" text-anchor="middle" textLength="352" lengthAdjust="spacingAndGlyphs">Katzenturm</text></svg><span id="unterzeile" hidden>Tower Defense</span></h1>
 <button id="schild" type="button"><span id="s1"></span><b id="s2">Rekord wird geladen …</b><b id="s2b"></b><span id="s3"></span></button>
 <button id="schau" type="button" hidden></button>
 <p id="spruch" hidden></p>
 <section id="menue" class="vorhang" aria-label="Spiel wählen">
-  <h1 class="mtitel"><svg viewBox="0 0 400 78" role="img" aria-label="Avi, Kaya und Maja"><text x="200" y="58" text-anchor="middle" textLength="376" lengthAdjust="spacingAndGlyphs">Avi, Kaya &amp; Maja</text></svg></h1>
+  <div class="mkopf"><h1 class="mtitel"><svg viewBox="0 0 400 78" role="img" aria-label="Avi, Kaya und Maja"><text x="200" y="58" text-anchor="middle" textLength="376" lengthAdjust="spacingAndGlyphs">Avi, Kaya &amp; Maja</text></svg></h1><button id="online" type="button" aria-haspopup="dialog" hidden></button></div>
   <button id="antippen" type="button">Antippen!</button>
   <button class="karte" type="button" data-sp="turm"><canvas data-sp="turm" aria-hidden="true"></canvas><span class="kzeile"><b class="ktitel">Katzenturm</b><i class="kspiel">Spielen</i></span><span class="krekord"><svg viewBox="0 0 48 40" aria-hidden="true"><path d="M5 35V11l10 9 9-15 9 15 10-9v24z"/></svg><span><small class="kwas">Rekord</small><b class="kname">…</b></span><b class="kwert"></b></span></button>
   <button class="karte" type="button" data-sp="katapult"><canvas data-sp="katapult" aria-hidden="true"></canvas><span class="kzeile"><b class="ktitel">Katzapult</b><i class="kspiel">Spielen</i></span><span class="krekord"><svg viewBox="0 0 48 40" aria-hidden="true"><path d="M5 35V11l10 9 9-15 9 15 10-9v24z"/></svg><span><small class="kwas">Rekord</small><b class="kname">…</b></span><b class="kwert"></b></span></button>
@@ -415,42 +420,44 @@ button{cursor:pointer;touch-action:manipulation}
   <div id="kasse" hidden></div>
   <div id="ladenhilfe" role="dialog" aria-label="So läuft’s im Katzenladen" hidden></div>
 </section>
+<div id="onlinekarte" role="dialog" aria-label="Wer ist online" hidden></div>
 <div id="album" role="dialog" aria-label="Schmankerl-Album" hidden></div>
 <div id="station" role="dialog" aria-label="Station" hidden></div>
 <div id="pause" hidden><h2>Pause</h2><button class="knopf" id="weiter" type="button">Weiter</button><button class="knopf hell" id="regelpause" type="button">Spielregeln</button><button class="knopf hell" id="tonpause" type="button">Ton aus</button><button class="knopf hell" id="aufhoeren" type="button">Runde beenden</button><button class="knopf hell haus" id="zurmenue3" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11.5 12 4l8.5 7.5M6 10v9.5h12V10"/></svg>Hauptmenü</button></div>
 </main>
 
-<script src="katzen/masse.js?v=29"></script>
-<script src="katzen/kostueme.js?v=29"></script>
-<script src="test/kulisse.js?v=29"></script>
-<script src="test/ton.js?v=29"></script>
-<script src="test/bestenliste.js?v=29"></script>
-<script src="test/namen.js?v=29"></script>
-<script src="test/lippen.js?v=29"></script>
-<script src="test/stimme.js?v=29"></script>
-<script src="test/musik.js?v=29"></script>
-<script src="test/fragen.js?v=29"></script>
-<script src="test/tracht.js?v=29"></script>
-<script src="test/welten.js?v=29"></script>
-<script src="test/pupse.js?v=29"></script>
-<script src="test/album.js?v=29"></script>
-<script src="test/loesungen.js?v=29"></script>
-<script src="test/golfzeug.js?v=29"></script>
-<script src="test/golfkern.js?v=29"></script>
-<script src="test/bahnen.js?v=29"></script>
-<script src="test/alarmkern.js?v=29"></script>
-<script src="test/alarmbild.js?v=29"></script>
-<script src="test/laden.js?v=29"></script>
-<script src="test/joker.js?v=29"></script>
-<script src="test/regeln.js?v=29"></script>
-<script src="test/flugfragen.js?v=29"></script>
-<script src="test/flugspiele.js?v=29"></script>
-<script src="test/station.js?v=29"></script>
-<script src="test/gaeste.js?v=29"></script>
-<script src="test/memes.js?v=29"></script>
-<script src="test/katapult.js?v=29"></script>
-<script src="test/golf.js?v=29"></script>
-<script src="test/alarm.js?v=29"></script>
-<script src="test/spiel.js?v=29"></script>
+<script src="katzen/masse.js?v=30"></script>
+<script src="katzen/kostueme.js?v=30"></script>
+<script src="test/kulisse.js?v=30"></script>
+<script src="test/ton.js?v=30"></script>
+<script src="test/bestenliste.js?v=30"></script>
+<script src="test/namen.js?v=30"></script>
+<script src="test/lippen.js?v=30"></script>
+<script src="test/stimme.js?v=30"></script>
+<script src="test/musik.js?v=30"></script>
+<script src="test/fragen.js?v=30"></script>
+<script src="test/tracht.js?v=30"></script>
+<script src="test/welten.js?v=30"></script>
+<script src="test/pupse.js?v=30"></script>
+<script src="test/album.js?v=30"></script>
+<script src="test/loesungen.js?v=30"></script>
+<script src="test/golfzeug.js?v=30"></script>
+<script src="test/golfkern.js?v=30"></script>
+<script src="test/bahnen.js?v=30"></script>
+<script src="test/alarmkern.js?v=30"></script>
+<script src="test/alarmbild.js?v=30"></script>
+<script src="test/laden.js?v=30"></script>
+<script src="test/joker.js?v=30"></script>
+<script src="test/regeln.js?v=30"></script>
+<script src="test/flugfragen.js?v=30"></script>
+<script src="test/flugspiele.js?v=30"></script>
+<script src="test/station.js?v=30"></script>
+<script src="test/gaeste.js?v=30"></script>
+<script src="test/memes.js?v=30"></script>
+<script src="test/katapult.js?v=30"></script>
+<script src="test/golf.js?v=30"></script>
+<script src="test/alarm.js?v=30"></script>
+<script src="test/online.js?v=30"></script>
+<script src="test/spiel.js?v=30"></script>
 </body>
 </html>

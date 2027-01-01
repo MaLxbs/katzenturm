@@ -161,7 +161,7 @@ const Liste = (() => {
 
   return {
     TEST, KONTO, get spiel() { return spiel; }, set spiel(x) { const golfNeu = x === 'golf' && spiel !== 'golf'; spiel = x; if (golfNeu && zustand === 'live') holen(); }, get eigen() { return eigen(); },
-    fern: { hol, flick }, get spieler() { return spieler; }, koenig, angriff, spruch, start, zeilen, speichern, sauber, schluessel, sichern, merk,
+    fern: { hol, flick, spanne, API }, get spieler() { return spieler; }, koenig, angriff, spruch, start, zeilen, speichern, sauber, schluessel, sichern, merk,
     bestwert: name => { const id = schluessel(name); if (spiel === 'golf') { const z = golfRang().find(x => x.id === id); return z ? z.cm : 0; } const f = fern[spiel].find(z => z.id === id), l = eigen().beste[id]; return zustand === 'live' ? (f ? f.cm : 0) : Math.max(f ? f.cm : 0, l ? l.cm : 0); },
     get zustand() { return zustand; }, bahn, bahnBest, haltend, pkt, bahnFertig, punkte, gespielt, darf: true, darfOrdnen: false,
   };

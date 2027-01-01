@@ -45,7 +45,7 @@ function ziehen() {   // sechs Große und eine Maja je Runde, nie zwei Majas hin
 const KOST = {
   'kaya-wikingerin': { name: 'Wikinger-Kaya', ruf: 'Wikinger-Kaya!', tipp: 'Wikinger-Kaya: Sitzt sie, wackelt drei Katzen lang nichts.' },
   'avi-cool': { name: 'Coole Avi', ruf: 'Avi, zu cool!', tipp: 'Coole Avi: Sitzt sie, wird sie doppelt so groß und zählt doppelt.' },
-  'maja-super': { name: 'Supermaja', ruf: 'Supermaja!', tipp: 'Supermaja: Sitzt sie, bekommst du einen Supermaja-Joker dazu.' },
+  'maja-super': { name: 'Supermaja', ruf: 'Supermaja!', tipp: 'Supermaja: Sitzt sie, rückt sie den schiefen Turm gerade.' },
   'kaya-loewe': { name: 'Löwen-Kaya', ruf: 'Löwen-Kaya!', tipp: 'Löwen-Kaya: Sitzt sie, traut sich zwei Katzen lang nichts zu wackeln.' },
   'kaya-toast': { name: 'Toast-Kaya', ruf: 'Toast-Kaya!', tipp: 'Toast-Kaya: Auf ihr ist besonders viel Platz.' },
   'kaya-einhorn': { name: 'Einhorn-Kaya', ruf: 'Einhorn-Kaya!', tipp: 'Einhorn-Kaya: Sitzt sie, bricht der Katzenminze-Rausch aus.' },
@@ -69,7 +69,7 @@ const katzen = n => n === 1 ? '1 Katze' : n + ' Katzen';
 
 /* =============== Zustand =============== */
 const S = { bild: 'start', name: '', zeit: 0, pause: false };
-const neuerStand = () => Object.assign(S, { turm: [], leben: 3, kombi: 0, genau: 0, hoehe: 0, anzahl: 0, phase: Math.random() * 6, seil: 0, art: null, flip: false, fall: null, weg: [], boden: [], schwank: 0, wackel: 0, lage: lage([]), tuete: [], letzte: '', vorbei: new Set(), rekord: false, ziele: [], plan: [], teile: [], worte: [], ruck: 0, kipp: null, schwenk: null, eile: false, hof: null, abflug: null, kost: '', seitKost: 1, seitKraft: 0, kostAlt: [], xxl: 0, langsam: 0, kleber: 0, zwilling: 0, doppel: null, goldig: 0, navi: 0, stramm: null, express: 0, rausch: 0, station: 1, ringe: [], blitz: 0, zoom: 0, stopp: 0, laser: null, ruhig: 0, retter: 0, wind: 0, windZiel: 0, ruettel: null, tempo: 1, stoer: null, stoerAb: 0, stoerAlt: '', verlust: -9, krone: null, pulsAb: 0, puls: 0, finale: false, vogelAb: 0, tippBis: 0, gesagt: {}, rettung: null, wunder: null, sab: null, mini: 0, sticks: 0, flug: [], maus: null, gold: false, ufo: null, nacht: 0, kopfW: 0, nachholen: null, halt: false, joker: { ...(kat() ? { schubs: 1, nochmal: 1 } : { maja: 1, tape: 1 }), frage: 1, ...(S.name ? Object.fromEntries(Konto.GEHEIM.map(x => [x, Konto.von(S.name).j[x] || 0])) : {}) } });
+const neuerStand = () => Object.assign(S, { turm: [], leben: 3, kombi: 0, genau: 0, hoehe: 0, anzahl: 0, phase: Math.random() * 6, seil: 0, art: null, flip: false, fall: null, weg: [], boden: [], schwank: 0, wackel: 0, lage: lage([]), tuete: [], letzte: '', vorbei: new Set(), rekord: false, ziele: [], plan: [], teile: [], worte: [], ruck: 0, kipp: null, schwenk: null, eile: false, hof: null, abflug: null, kost: '', seitKost: 1, seitKraft: 0, kostAlt: [], xxl: 0, langsam: 0, kleber: 0, zwilling: 0, doppel: null, goldig: 0, navi: 0, stramm: null, express: 0, rausch: 0, station: 1, ringe: [], blitz: 0, zoom: 0, stopp: 0, laser: null, ruhig: 0, retter: 0, wind: 0, windZiel: 0, ruettel: null, tempo: 1, stoer: null, stoerAb: 0, stoerAlt: '', verlust: -9, krone: null, pulsAb: 0, puls: 0, finale: false, vogelAb: 0, tippBis: 0, gesagt: {}, rettung: null, wunder: null, sab: null, mini: 0, sticks: 0, flug: [], maus: null, gold: false, ufo: null, nacht: 0, kopfW: 0, nachholen: null, halt: false, joker: { ...(kat() ? { schubs: 1, nochmal: 1 } : { maja: 1, tape: 1 }), frage: 1, ...(S.name ? Object.fromEntries(Konto.GEHEIM.map(x => [x, Math.min(1, Konto.von(S.name).j[x] || 0)])) : {}) } });
 const setzen = (art, x, f, flip, kost = '') => ({ art, kost, leicht: kost === 'avi-cool', breit: kost === 'kaya-toast' ? 1.5 : 1, x, xd: x, f, fd: f, fv: 0, s: 0, v: 0, flip, dreh: 0, drehZ: 0, saat: Math.random() * 4, froh: 0 });
 const ichId = () => S.ich || (S.ich = Liste.schluessel(S.name || Liste.merk.name || ''));
 const spaeter = (s, fn) => S.plan.push([S.zeit + s, fn]);
@@ -288,7 +288,7 @@ function landen() {
   if (S.ruhig) S.ruhig--;
   if (a.kost) {
     q.froh = S.zeit + 1.6; const k = a.kost; if (KOST[k].tipp) { Ton.held(); ring(xs, y + 20, ROT, 1.6); }
-    if (k === 'kaya-wikingerin') S.ruhig = 3; if (k === 'kaya-loewe') S.ruhig = 2; if (k === 'avi-cool') wort('Doppelt hoch!', xs, y + 88, 27, TINTE, 1.4); if (k === 'maja-super') { S.joker.maja = Math.min(3, S.joker.maja + 1); wort('+1 Joker!', xs, y + 70, 27, TINTE, 1.4); } if (k === 'kaya-einhorn') rausch(4); if (k === 'maja-biene') S.kleber = Math.max(S.kleber, 2); if (k === 'avi-koch') S.langsam = Math.max(S.langsam, 3); if (k === 'avi-party') Gaeste.rakete(V, 3); }
+    if (k === 'kaya-wikingerin') S.ruhig = 3; if (k === 'kaya-loewe') S.ruhig = 2; if (k === 'avi-cool') wort('Doppelt hoch!', xs, y + 88, 27, TINTE, 1.4); if (k === 'maja-super') { for (const t of S.turm) t.x *= .35; Ton.genau(2); wort('Turm gerade!', xs, y + 70, 27, TINTE, 1.4); } if (k === 'kaya-einhorn') rausch(4); if (k === 'maja-biene') S.kleber = Math.max(S.kleber, 2); if (k === 'avi-koch') S.langsam = Math.max(S.langsam, 3); if (k === 'avi-party') Gaeste.rakete(V, 3); }
   if (a.gold) { stick(e.genau ? 10 : 5, xs, y + 20); ring(xs, y + 15, GELB, 2); Ton.kasse(); }
   if (S.maus && !a.express && S.maus.auf === n) { const gut = a.art !== 'kaya'; if (gut) { stick(10, xs, y + 10); Ton.quiek(); wort('Mäusejagd!', xs, y + 74, 32, ROT, 1.6); ring(xs, y, ROT, 1.4); S.maus = null; } else S.maus.weg = S.zeit; spaeter(.12, () => Stimme.ruf('maus_' + a.art, true, 'oben')); }
   S.lage = lage(S.turm);
@@ -851,7 +851,8 @@ Regeln.binden({ BILD, ruhig: RUHIG.matches });
 Katapult.binden({ S, V, F, c, X, Y, cv, MAUS, RUHIG, TINTE, ROT, GELB, REIHE, KOENIG, KRONE, sticker, dick, ding, text, kasten, teil, fell, ring, wort, stick, spaeter, konfetti, sagen, kopf, setze, spitze, hoeher, wappen, nah, schluss, station: katStation, ziel: z => { Z = z; } });
 function los() {
   S.name = ''; tonStellen(); $('probe').hidden = !Liste.TEST; Laden.start(); { const m = location.hash.match(/minigolf-(\d+)/); if (m) Golf.einladung = Number(m[1]); } if (/katapult|turm|minigolf/.test(location.hash)) spielWaehlen(location.hash.includes('katapult') ? 'katapult' : location.hash.includes('minigolf') ? 'golf' : 'turm'); else { startbild(); menueZeigen(); }
-  Liste.start(anzeigen); auffrischen();
+  Liste.start(() => { anzeigen(); Online.zeigen(); }); auffrischen();
+  Online.start(() => Laden.offen ? ['laden', 0] : S.bild === 'menue' ? ['menue', 0] : S.bild === 'golf' ? ['golf', Golf.g ? Golf.g.nr : 0] : [Liste.spiel, kat() || S.bild === 'start' ? 0 : S.hoehe / 100], sp => { Ton.wach(); spielWaehlen(sp); });
   laden().then(() => {
     figR = 0; messen(); ladenKost(); Meme.laden(); Gaeste.laden(); setTimeout(() => { Stimme.laden(); Musik.laden(); }, 1200);
   });
