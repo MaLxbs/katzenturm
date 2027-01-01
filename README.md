@@ -1,6 +1,6 @@
-# Katzenturm, Katzapult und Minigolf
+# Katzenturm, Katzapult, Minigolf und Mäusealarm
 
-Drei Browserspiele mit Avi, Kaya und Maja: https://malxbs.github.io/katzenturm/
+Vier Browserspiele mit Avi, Kaya und Maja: https://malxbs.github.io/katzenturm/
 
 - `spiel.js` Regeln, Ablauf, Zeichnen, Oberfläche; `kulisse.js` gemalte Umgebung; `ton.js` Geräusche; `gaeste.js` Himmelsgäste, Lichter, Feuerwerk
 - `bestenliste.js` gemeinsame Bestenliste (Firebase); `laden.js` Katzensticks je Name und der Katzenladen; `tracht.js` alle Kleidungsstücke
@@ -8,6 +8,8 @@ Drei Browserspiele mit Avi, Kaya und Maja: https://malxbs.github.io/katzenturm/
 - `stimme.js` spielt die Aufnahmen aus `stimmen/` ab und bewegt den Mund nach `stimmen/lippen.js`; `musik.js` spielt das Lied aus `musik/`
 - `katapult.js` das zweite Spiel; `flugspiele.js` und `flugfragen.js` dessen Minispiele und Fragen; `welten.js` Kulissen; `album.js` Fundstücke; `regeln.js` Regelkarten
 - `golf.js` Minigolf: Ablauf, Zeichnen, Steuerung, Karten; `golfkern.js` nur die Physik; `bahnen.js` alle Bahnen; `loesungen.js` Schläge für den Schattenball; `golfzeug.js` Schläger und Bälle
+- `alarm.js` Mäusealarm (Tower Defense, Testversion): Ablauf und Oberfläche; `alarmkern.js` nur das Rechnen; `alarmbild.js` Figuren und Karte; `meinung.js` freiwilliges Feedback, nachzulesen unter der Adresse mit `#feedback`
+- `test/` Probefassung mit eigenen Spielständen
 - `online.js` Wer ist gerade da und was spielt er: Meldung alle 40 Sekunden unter `rekorde/z1-<schluessel>`, kein Umbau der Datenbankregeln nötig
 - `pupse.js` spielt die Aufnahmen aus `pupse/` (alle CC0, siehe `pupse/QUELLEN.md`)
 - `firebase-regeln.json` gehört in Firebase unter Realtime Database, Regeln

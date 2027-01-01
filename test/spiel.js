@@ -757,6 +757,7 @@ function ende() {
   const fuerHoehe = Math.floor(cm / (flug ? 120 : 50)), fuerRekord = geknackt && cm >= mind ? 25 : 0, alle = S.sticks + fuerHoehe + fuerRekord; if (alle) Konto.plus(S.name, alle); $('ausbeute').hidden = false; $('ausbeute1').innerHTML = Laden.STICK; $('ausbeute1').append(`+${alle.toLocaleString('de-DE')} Katzensticks`); $('ausbeute2').textContent = !Liste.merk.ladenErklaert ? `${Konto.stand(S.name).toLocaleString('de-DE')} Sticks sind unter „${S.name}“ gespeichert. Kleide damit deine Katzen ein!` : `Du hast jetzt ${Konto.stand(S.name).toLocaleString('de-DE')}.${geknackt && cm >= mind ? ' Mach was aus den dreien!' : ''}`; $('zumladen2').textContent = geknackt && cm >= mind ? 'Einkleiden' : 'Zum Laden'; $('zumladen2').dataset.r = geknackt && cm >= mind ? 'thron' : '';
   $('urteil').textContent = u.trim(); $('gespeichert').textContent = ''; bild('ende'); albumText(); auszug(); const ehre = geknackt && cm >= mind; $('endthron').hidden = !ehre; $('auszug').hidden = ehre; if (ehre) { setze($('endname'), `Es lebe ${S.name}!`); Laden.standbild($('endbild'), ich, true); } einstellen();
   if (cm > 0) { $('gespeichert').textContent = 'Wird gespeichert …'; Liste.speichern({ name: S.name, cm, katzen: flug ? Math.max(3, Math.ceil(cm / 100)) : S.anzahl, genau: S.genau, am: Date.now() }).then(a => { $('gespeichert').textContent = { geteilt: flug ? 'Eingetragen. Alle Mitspieler sehen deinen Flug.' : 'Eingetragen. Alle Mitspieler sehen deinen Turm.', schonda: `Dein Bestwert bleibt bei ${meter(Math.max(alt, cm))}.`, nurlesen: 'Das zählt nur auf diesem Gerät: Eintragen können sich eingeladene Mitspieler.', lokal: 'Gespeichert auf diesem Gerät. Die gemeinsame Liste ist hier nicht erreichbar.', fehler: 'Gerade keine Verbindung zur Liste. Dein Ergebnis wird beim nächsten Öffnen nachgetragen.' }[a]; if (a === 'geteilt' && geknackt && S.bild === 'ende') { const t = spitze(); if (t && t.id === ich) { Liste.eigen.thron = { id: t.id, name: t.name, cm: t.cm }; Liste.sichern(); $('spruchfeld').value = ''; $('spruchform').hidden = false; $('spruchform').dataset.cm = t.cm; } } anzeigen(); }); }
+  const spiel_ = Liste.spiel, stand_ = cm / 100; $('endmeinung').replaceChildren(...(cm > 0 && !ehre ? [Meinung.einmal(spiel_, stand_)] : [])); document.querySelectorAll('[data-meinung]').forEach(b => { b.dataset.stand = stand_; });
   $('nochmal').focus({ preventScroll: true });
 }
 function anmelden(e) {
@@ -782,6 +783,7 @@ const insMenue = Golf.menue = () => { Ton.klick(); if (S.bild === 'spiel' && S.h
 for (const k of ['', 1, 2, 3]) $('zurmenue' + k).onclick = insMenue;
 $('zumladen').onclick = () => zumLaden(Liste.sauber($('name').value) || Liste.merk.name, anzeigen);
 $('schau').onclick = () => { const n = Liste.sauber($('name').value) || Liste.merk.name, z = schauplan[schauNr]; zumLaden(n, anzeigen, z && z[0] || 'thron'); };
+document.querySelectorAll('[data-meinung]').forEach(b => { b.onclick = () => { Ton.klick(); Meinung.auf(Liste.spiel, S.bild === 'ende' ? Number(b.dataset.stand) || 0 : 0); }; });
 $('zumladen2').onclick = () => zumLaden(S.name, () => { $('ausbeute2').textContent = `Du hast jetzt ${Konto.stand(S.name).toLocaleString('de-DE')}.`; if (!$('endthron').hidden) Laden.standbild($('endbild'), Liste.schluessel(S.name), true); }, $('zumladen2').dataset.r);
 $('ordnen').onclick = () => { ordnen = !ordnen; sicher = ''; anzeigen(); };
 /* Fragezeichen: Regeln nachlesen. Mitten im Flug wartet danach die Pause, sonst geht es gleich weiter. */
@@ -853,13 +855,13 @@ function auffrischen() {
 Regeln.binden({ BILD, ruhig: RUHIG.matches });
 Katapult.binden({ S, V, F, c, X, Y, cv, MAUS, RUHIG, TINTE, ROT, GELB, REIHE, KOENIG, KRONE, sticker, dick, ding, text, kasten, teil, fell, ring, wort, stick, spaeter, konfetti, sagen, kopf, setze, spitze, hoeher, wappen, nah, schluss, station: katStation, ziel: z => { Z = z; } });
 function los() {
-  S.name = ''; tonStellen(); $('probe').hidden = !Liste.TEST; Laden.start(); { const m = location.hash.match(/minigolf-(\d+)/); if (m) Golf.einladung = Number(m[1]); } if (/katapult|turm|minigolf|maeusealarm/.test(location.hash)) spielWaehlen(location.hash.includes('katapult') ? 'katapult' : location.hash.includes('maeuse') ? 'alarm' : location.hash.includes('minigolf') ? 'golf' : 'turm'); else { startbild(); menueZeigen(); }
+  const post = location.hash === '#feedback'; S.name = ''; tonStellen(); $('probe').hidden = !Liste.TEST; Laden.start(); { const m = location.hash.match(/minigolf-(\d+)/); if (m) Golf.einladung = Number(m[1]); } if (/katapult|turm|minigolf|maeusealarm/.test(location.hash)) spielWaehlen(location.hash.includes('katapult') ? 'katapult' : location.hash.includes('maeuse') ? 'alarm' : location.hash.includes('minigolf') ? 'golf' : 'turm'); else { startbild(); menueZeigen(); }
   Liste.start(() => { anzeigen(); Online.zeigen(); }); auffrischen();
   Online.start(() => Laden.offen ? ['laden', 0] : S.bild === 'menue' ? ['menue', 0] : S.bild === 'golf' ? ['golf', Golf.g ? Golf.g.nr : 0] : S.bild === 'alarm' ? ['alarm', Alarm.z ? Alarm.z.w : 0] : [Liste.spiel, kat() || S.bild === 'start' ? 0 : S.hoehe / 100], sp => { Ton.wach(); spielWaehlen(sp); });
   laden().then(() => {
     figR = 0; messen(); ladenKost(); Meme.laden(); Gaeste.laden(); setTimeout(() => { Stimme.laden(); Musik.laden(); }, 1200);
   });
-  messen(); requestAnimationFrame(laufen);
+  messen(); requestAnimationFrame(laufen); Meinung.start(); if (post) Meinung.zeigen();
   if (document.fonts && document.fonts.load) Promise.all([document.fonts.load('400 20px "Lilita One"'), document.fonts.load('800 14px Nunito'), document.fonts.load('400 40px Anton')]).then(messen, () => {});
   if (MAUS && S.bild === 'start' && !$('name').value) $('name').focus();
 }

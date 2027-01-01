@@ -7,7 +7,7 @@ const EXTRA = { ...Welten.KULISSEN,
   ...Golfzeug.SCHLAEGER, ...Golfzeug.BAELLE, ...Object.fromEntries(BAHNEN.map(b => ['u' + String(b.nr).padStart(2, '0'), { name: `Bahn ${b.nr}`, preis: { kurz: 60, normal: 120, knifflig: 200 }[b.art] }])),
   s3: { name: 'Miau-Techno', text: 'Ein Beat, drei Katzen, keine Gnade.', preis: 1100 }, s4: { name: 'Samtpfoten-Jazz', text: 'Für Katzen, die nachts Sonnenbrille tragen.', preis: 700 } };
 const Konto = (() => {
-  const GEHEIME = { turm: ['zeit', 'ufo', 'riese'], katapult: ['taxi', 'kanone', 'pfote'], golf: [] }, GEHEIM = [...GEHEIME.turm, ...GEHEIME.katapult], START = Liste.TEST ? 25000 : 25, alle = () => Liste.merk.konten = Liste.merk.konten || {};
+  const GEHEIME = { turm: ['zeit', 'ufo', 'riese'], katapult: ['taxi', 'kanone', 'pfote'], golf: [], alarm: [] }, GEHEIM = [...GEHEIME.turm, ...GEHEIME.katapult], START = Liste.TEST ? 25000 : 25, alle = () => Liste.merk.konten = Liste.merk.konten || {};
   const leer = () => ({ e: START, a: 0, b: [], o: {}, j: {}, z: [], dE: START, dA: 0, dJ: {}, nT: [], nZ: [], w: START, am: 0, neu: 1 });
   const schl = n => Liste.schluessel(n), von = n => { const k = alle(), id = schl(n); return k[id] || (k[id] = leer()); };
   const zahl = (x, max = 1e6) => Math.max(0, Math.min(max, Math.floor(Number(x)) || 0));
@@ -96,7 +96,7 @@ const Laden = (() => {
     } else if (reiter === 'extra') {
       extraregal(w, k, st);
     } else if (reiter === 'thron') {
-      const spielname = { turm: 'Katzenturm', katapult: 'Katzapult', golf: 'Minigolf' }[Liste.spiel], erster = { turm: 'Der erste Turm', katapult: 'Der erste Flug', golf: 'Die erste Bahn' }[Liste.spiel], id = Liste.schluessel(name), q = Liste.koenig(), bin = q && q.id === id, best = Liste.bestwert(name) || 0;
+      const spielname = { turm: 'Katzenturm', katapult: 'Katzapult', golf: 'Minigolf', alarm: 'Mäusealarm' }[Liste.spiel], erster = { turm: 'Der erste Turm', katapult: 'Der erste Flug', golf: 'Die erste Bahn', alarm: 'Die erste Wache' }[Liste.spiel], id = Liste.schluessel(name), q = Liste.koenig(), bin = q && q.id === id, best = Liste.bestwert(name) || 0;
       w.replaceChildren(el('h3', '', bin ? `Es lebe ${name}!` : q ? `Noch ${meter(q.cm - best + 1)} bis zum ${spielname}-Thron` : 'Der Thron ist frei'), el('p', 'ladentext', bin ? 'So sehen dich gerade alle, die das Spiel öffnen. Zieh sie an!' : q ? `Dort oben stehen gerade die Katzen von ${q.name}. Knackst du ${meter(q.cm)}, stehen hier deine, genau so angezogen.` : `${erster} holt ihn. Dann sehen alle deine Katzen, genau so angezogen.`),
         ...['avi', 'kaya', 'maja'].map(a => { const l = Konto.teile(id, a), d = el('div', 'traegt'), z = el('span'); z.append(el('b', '', NAME[a]), el('small', '', l.length ? l.map(x => Tracht.TEILE[x].name).join(', ') : 'hat gar nichts an. Skandal!')); const b = el('button', 'ladenlink', l.length ? 'Ändern' : 'Anziehen'); b.onclick = () => { reiter = a; $('ware').scrollTop = 0; Ton.klick(); hops = .6; neu(); }; d.append(z, b); return d; }));
       const p = el('p', 'wert'); p.append('Outfit-Wert: '); const z = el('b'); z.innerHTML = STICK; z.append(zahl(Konto.wert(id))); p.append(z); w.append(p);
@@ -107,7 +107,7 @@ const Laden = (() => {
     w.scrollTop = oben; const q = $('kasse'), id = probe || gezeigt, x = id && !['joker', 'thron', 'extra', 'golf'].includes(reiter) && Tracht.TEILE[id]; q.hidden = !x; if (x) { const t = el('span'); t.append(el('b', '', x.name), el('small', '', x.text)); q.replaceChildren(t); if (!probe) return; const b = el('button', 'kauf'); b.innerHTML = STICK; b.append(`${zahl(x.preis)} kaufen`); if (st < x.preis) { b.classList.add('teuer'); t.append(el('small', 'fehlt', `Dir fehlen noch ${zahl(x.preis - st)}.`)); } b.onclick = () => { if (!Konto.kaufe(name, probe)) return pleite(b); Konto.zieh(name, reiter, probe[0], probe); gezeigt = probe; probe = null; feier(); if (gezeigt === 'k1') sagt(11, 'Oh. Der Peter Fischhaut. Den hat hier noch nie jemand bezahlt.'); else if (Math.random() < .5) spruchVon(reiter); else sagt(9, 'Steht dir. Also … der Katze.'); neu(); }; q.append(b); }
   }
   /* ---- Extras: Kulissen mit bewegtem Bild, Musik mit Hörprobe ---- */
-  const eigenes = () => ({ turm: 'turm', katapult: 'flug', golf: 'golf' })[Liste.spiel];
+  const eigenes = () => ({ turm: 'turm', katapult: 'flug', golf: 'golf', alarm: 'alarm' })[Liste.spiel];
   let schau = '', kaufwunsch = '', golfschau = { p: '', q: '' };
   /* ---- Minigolf: Schläger und Bälle, rein fürs Auge und fürs Ohr ---- */
   function golfregal(w, k, st) {
@@ -169,7 +169,7 @@ const Laden = (() => {
     const d = Math.min(window.devicePixelRatio || 1, 2.500), b = v.clientWidth, h = v.clientHeight; if (!b || !h) return; v.width = b * d; v.height = h * d; const g = v.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); if (gross) { const f = g.createLinearGradient(0, 0, 0, h); f.addColorStop(0, '#161238'); f.addColorStop(1, '#4a2466'); g.fillStyle = f; g.fillRect(0, 0, b, h); g.fillStyle = 'rgba(255,225,130,.2)'; for (const q of [.12, .88]) { g.beginPath(); g.moveTo(b * q - 6, 0); g.lineTo(b * q + 6, 0); g.lineTo(b * .5 + 70, h); g.lineTo(b * .5 - 70, h); g.fill(); } }
     const da = trio(g, id, b / 2, h - (gross ? 22 : h / 78 * 11), gross ? Math.min(b / 165, h / 110) : h / 78, { thron: gross, zeig }); if (!da && mal < 12) setTimeout(() => { if (v.isConnected) standbild(v, id, gross, mal + 1, zeig); }, 250);
   }
-  const meter = cm => Liste.spiel === 'golf' ? Golf.punkte(cm) : Liste.spiel === 'katapult' ? Katapult.zeigM(cm / 10) : (cm / 100).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' m';
+  const meter = cm => Liste.spiel === 'alarm' ? Alarm.punkte(Math.floor(cm / 100)) : Liste.spiel === 'golf' ? Golf.punkte(cm) : Liste.spiel === 'katapult' ? Katapult.zeigM(cm / 10) : (cm / 100).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' m';
   /* Reiter „Thron“: So sähe es für alle aus */
   function thronszene() {
     const id = Liste.schluessel(name), s = H / 210, f = c.createLinearGradient(0, 0, 0, H); f.addColorStop(0, '#161238'); f.addColorStop(1, '#4a2466'); c.fillStyle = f; c.fillRect(0, 0, W, H); for (const [q, w] of [[.08, .35], [.92, -.35], [.5, 0]]) { const z = W * .5 + Math.sin(t * .8 + q * 9) * W * .2; c.fillStyle = 'rgba(255,225,130,.16)'; c.beginPath(); c.moveTo(W * q - 7, 0); c.lineTo(W * q + 7, 0); c.lineTo(z + 62 * s, H); c.lineTo(z - 62 * s, H); c.fill(); }

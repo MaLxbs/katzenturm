@@ -10,10 +10,10 @@ const Liste = (() => {
   const API = DATENBANK.replace(/\/+$/, '');
   /* Neue Runde: Zahl erhöhen, dann beginnt die Bestenliste bei null. Alte Türme bleiben in der Datenbank, zählen aber nicht mehr.
      Katzensticks und Kleidung hängen nicht an der Runde. */
-  const RUNDE = 2, FLUGRUNDE = 1, GOLFRUNDE = 1, VOR = { turm: `${TEST ? 't' : 'r'}${RUNDE}-`, katapult: `${TEST ? 'tk' : 'k'}${FLUGRUNDE}-`, golf: `${TEST ? 'tg' : 'g'}${GOLFRUNDE}-` }, BAHN = `${TEST ? 'tgb' : 'gb'}${GOLFRUNDE}-`, LETZT = `${TEST ? 'tgz' : 'gz'}${GOLFRUNDE}-`, KONTO = TEST ? '_t-' : '';
+  const RUNDE = 2, FLUGRUNDE = 1, GOLFRUNDE = 1, ALARMRUNDE = 3, VOR = { turm: `${TEST ? 't' : 'r'}${RUNDE}-`, katapult: `${TEST ? 'tk' : 'k'}${FLUGRUNDE}-`, golf: `${TEST ? 'tg' : 'g'}${GOLFRUNDE}-`, alarm: `${TEST ? 'tm' : 'm'}${ALARMRUNDE}-` }, KARTE = `${TEST ? 'tmk' : 'mk'}${ALARMRUNDE}-`, BAHN = `${TEST ? 'tgb' : 'gb'}${GOLFRUNDE}-`, LETZT = `${TEST ? 'tgz' : 'gz'}${GOLFRUNDE}-`, KONTO = TEST ? '_t-' : '';
   let spiel = 'turm';
   let sprueche = {}, angriffe = {}, spieler = {};
-  let zustand = 'laedt', fern = { turm: [], katapult: [], golf: [] }, bahnen = {}, versuche = {}, letzte = {}, melde = () => {};
+  let zustand = 'laedt', fern = { turm: [], katapult: [], golf: [], alarm: [] }, bahnen = {}, versuche = {}, letzte = {}, melde = () => {};
 
   const sauber = (x, n = 16) => [...String(x ?? '')
     .replace(/[\u0000-\u001f\u007f-\u009f\u00ad\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g, '')
@@ -32,7 +32,8 @@ const Liste = (() => {
   if (merk.runde !== RUNDE) Object.assign(merk, { beste: {}, offen: {}, thron: '', runde: RUNDE });
   if (!merk.flug || merk.flug.runde !== FLUGRUNDE) merk.flug = { beste: {}, offen: {}, thron: '', runde: FLUGRUNDE };
   if (!merk.golf || merk.golf.runde !== GOLFRUNDE) merk.golf = { beste: {}, offen: {}, thron: '', runde: GOLFRUNDE, b: {}, bo: {}, vo: [] };
-  const eigen = (sp = spiel) => sp === 'katapult' ? merk.flug : sp === 'golf' ? merk.golf : merk;      // eigene Bestwerte je Spiel
+  if (!merk.alarm || merk.alarm.runde !== ALARMRUNDE) merk.alarm = { beste: {}, offen: {}, thron: '', runde: ALARMRUNDE, b: {}, bo: {}, vo: [] };
+  const eigen = (sp = spiel) => sp === 'katapult' ? merk.flug : sp === 'golf' ? merk.golf : sp === 'alarm' ? merk.alarm : merk;      // eigene Bestwerte je Spiel
   const sichern = () => { try { localStorage.setItem(MERK, JSON.stringify(merk)); } catch { /* gesperrt */ } };
 
   const putzen = (id, v) => {
@@ -94,12 +95,12 @@ const Liste = (() => {
   let traegtNach = false, sendet = null;
   async function nachtragen() {
     if (traegtNach) return; traegtNach = true;
-    try { for (const sp of ['turm', 'katapult', 'golf']) for (const e of Object.values(eigen(sp).offen)) await speichern(e, sp); const g = merk.golf; if (golfOffen()) { await bahnNachtragen(); await lesen(); for (const id in g.b) await gesamt(id); } } catch { /* naechster Abruf versucht es wieder */ } finally { traegtNach = false; }
+    try { for (const sp of ['turm', 'katapult', 'golf', 'alarm']) for (const e of Object.values(eigen(sp).offen)) await speichern(e, sp); if (alarmOffen()) await alarmSenden(); const g = merk.golf; if (golfOffen()) { await bahnNachtragen(); await lesen(); for (const id in g.b) await gesamt(id); } } catch { /* naechster Abruf versucht es wieder */ } finally { traegtNach = false; }
   }
 
   function uebernehmen(r) {
-    for (const sp in VOR) fern[sp] = Object.entries(r).filter(([k]) => k.startsWith(VOR[sp])).map(([, v]) => putzen(schluessel(v && v.name), v)).filter(Boolean).sort(ordnung); bahnenLesen(r);
-    const neu = zustand !== 'live'; zustand = 'live'; if (neu || (!traegtNach && !sendet && golfOffen())) nachtragen(); melde();
+    for (const sp in VOR) fern[sp] = Object.entries(r).filter(([k]) => k.startsWith(VOR[sp])).map(([, v]) => putzen(schluessel(v && v.name), v)).filter(Boolean).sort(ordnung); bahnenLesen(r); kartenLesen(r);
+    const neu = zustand !== 'live'; zustand = 'live'; if (neu || (!traegtNach && !sendet && (golfOffen() || alarmOffen()))) nachtragen(); melde();
   }
   /* ---- Minigolf: je Bahn und Spieler ein Eintrag (cm = 8 minus Schläge, die Datenbank lässt nur Verbesserungen zu), dazu Strichlisten für den Durchschnitt ---- */
   const zwei = n => String(n).padStart(2, '0');
@@ -141,6 +142,22 @@ const Liste = (() => {
     const id = schluessel(name), g = merk.golf, mein = g.b[id] = g.b[id] || {}, vorher = bahnBest(nr, id), spitze = bahn(nr).rang[0]; if (drin && (!spitze || s <= spitze.schlaege)) (g.lz = g.lz || {})[nr] = { s, name, am: Date.now() }; g.vo.push([nr, s]); if (g.vo.length > 200) g.vo.shift(); if (drin && (!mein[nr] || s < mein[nr].s)) mein[nr] = { s, v: versuch, am: Date.now(), name }; if (drin && s < vorher) g.bo[nr + '|' + id] = { s, v: versuch, name }; sichern(); melde();
     if (zustand !== 'live') return; await bahnNachtragen(); try { await lesen(); } catch { return; } await gesamt(id);
   }
+  /* ---- Mäusealarm: je Karte und Spieler ein Eintrag, cm = überstandene Wellen * 100 + Prozent der nächsten; die Gesamtliste zählt alle Karten zusammen ---- */
+  let wachen = {}, runden = {}, alarmGeht = null; const alarmOffen = () => merk.alarm.vo.length || Object.keys(merk.alarm.bo).length;
+  function kartenLesen(r) {
+    wachen = {}; for (const [k, v] of Object.entries(r)) { if (!k.startsWith(KARTE) || !v) continue; const nr = Number(k[KARTE.length]), name = sauber(v.name), cm = Math.round(Number(v.cm)); if (nr && name && cm > 0) (wachen[nr] = wachen[nr] || []).push({ id: schluessel(name), name, cm, w: Math.floor(cm / 100), p: cm % 100, am: Number(v.am) || 0 }); }
+    runden = {}; for (const [k, n] of Object.entries(angriffe)) { const m = k.startsWith(KARTE) && k.slice(KARTE.length).match(/^(\d)-(\d{1,3})$/); if (m && Number(n) > 0) (runden[m[1]] = runden[m[1]] || {})[m[2]] = Math.floor(Number(n)); }
+  }
+  function alarm(nr) {
+    const l = [...(wachen[nr] || [])]; for (const id in merk.alarm.b) { const e = merk.alarm.b[id][nr], da = l.find(z => z.id === id); if (!e || (zustand === 'live' && !merk.alarm.bo[nr + '|' + id])) continue; const z = { id, name: e.name, cm: e.cm, w: Math.floor(e.cm / 100), p: e.cm % 100, am: e.am }; if (!da) l.push(z); else if (e.cm > da.cm) Object.assign(da, z); }
+    const v = { ...(runden[nr] || {}) }; for (const [n, w] of merk.alarm.vo) if (n === nr) v[w] = (v[w] || 0) + 1; let n = 0, sum = 0; for (const w in v) { n += v[w]; sum += v[w] * w; } return { rang: l.sort(ordnung), n, schnitt: n ? sum / n : 0 };
+  }
+  async function alarmSenden() { while (alarmGeht) await alarmGeht; alarmGeht = (async () => { const g = merk.alarm; for (const k of Object.keys(g.bo)) { const [nr, id] = k.split('|'), e = g.bo[k], da = (wachen[nr] || []).find(z => z.id === id); if (da && da.cm >= e.cm) { delete g.bo[k]; continue; } try { const r = await setz(`rekorde/${KARTE}${nr}-${id}`, { name: e.name, cm: e.cm, katzen: Math.max(1, Math.ceil(e.cm / 100)), am: { '.sv': 'timestamp' } }); if (r.ok || r.status === 401) delete g.bo[k]; } catch { break; } } while (g.vo.length) { const [nr, w] = g.vo[0]; try { const r = await setz(`angriffe/${KARTE}${nr}-${w}`, { '.sv': { increment: 1 } }); if (!r.ok && r.status !== 401) break; g.vo.shift(); } catch { break; } } sichern(); })(); try { await alarmGeht; } finally { alarmGeht = null; } }
+  /* Eine Wache ist zu Ende. zwischen = nur ein Zwischenstand, weil jemand ins Menü geht; der zählt nicht für den Schnitt */
+  async function alarmFertig(nr, name, w, p, zwischen = false) {
+    const id = schluessel(name), g = merk.alarm, cm = Math.min(30000, w * 100 + p), mein = g.b[id] = g.b[id] || {}, da = alarm(nr).rang.find(z => z.id === id); if (!zwischen) { g.vo.push([nr, Math.min(300, w)]); if (g.vo.length > 60) g.vo.shift(); } if (cm > 0 && (!mein[nr] || cm > mein[nr].cm)) mein[nr] = { cm, name, am: Date.now() }; if (cm > (da ? da.cm : 0)) g.bo[nr + '|' + id] = { cm, name }; sichern(); melde(); if (zustand !== 'live') return;
+    await alarmSenden(); try { await lesen(); } catch { return; } const sum = Object.values(wachen).reduce((s, l) => { const z = l.find(x => x.id === id); return s + (z ? z.w * 100 + Math.floor(z.p / 4) : 0); }, 0), alt = fern.alarm.find(z => z.id === id); if (sum > (alt ? alt.cm : 0)) await speichern({ name, cm: sum, katzen: Math.max(1, Math.ceil(sum / 100)), am: Date.now() }, 'alarm');
+  }
   async function holen() {
     try { if (!DATENBANK) throw 0; await lesen(); }
     catch { if (zustand === 'laedt') { zustand = 'weg'; melde(); } }
@@ -163,6 +180,6 @@ const Liste = (() => {
     TEST, KONTO, get spiel() { return spiel; }, set spiel(x) { const golfNeu = x === 'golf' && spiel !== 'golf'; spiel = x; if (golfNeu && zustand === 'live') holen(); }, get eigen() { return eigen(); },
     fern: { hol, flick, spanne, API }, get spieler() { return spieler; }, koenig, angriff, spruch, start, zeilen, speichern, sauber, schluessel, sichern, merk,
     bestwert: name => { const id = schluessel(name); if (spiel === 'golf') { const z = golfRang().find(x => x.id === id); return z ? z.cm : 0; } const f = fern[spiel].find(z => z.id === id), l = eigen().beste[id]; return zustand === 'live' ? (f ? f.cm : 0) : Math.max(f ? f.cm : 0, l ? l.cm : 0); },
-    get zustand() { return zustand; }, bahn, bahnBest, haltend, pkt, bahnFertig, punkte, gespielt, darf: true, darfOrdnen: false,
+    get zustand() { return zustand; }, bahn, bahnBest, haltend, pkt, bahnFertig, punkte, gespielt, alarm, alarmFertig, darf: true, darfOrdnen: false,
   };
 })();
