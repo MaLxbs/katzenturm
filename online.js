@@ -1,10 +1,10 @@
 'use strict';
-/* Wer ist gerade da? Jeder Spieler mit Namen meldet sich, solange die Seite offen ist, in der gemeinsamen Datenbank: rekorde/z-<schluessel> = {name, cm, katzen, am}.
+/* Wer ist gerade da? Jeder Spieler mit Namen meldet sich, solange die Seite offen ist, in der gemeinsamen Datenbank: rekorde/z1-<schluessel> = {name, cm, katzen, am}. Mit ?still in der Adresse schaut man nur zu und meldet sich nicht.
    Die Regeln dort lassen nur höhere cm durch, darum zählt cm einfach die Meldungen mit. In katzen steckt, was gespielt wird: 300 + Spiel * 100 + Stand (Bahn, Welle, Meter), 1000 heißt gegangen.
    Wer sich gut anderthalb Minuten nicht gemeldet hat, ist weg. Die Uhrzeit kommt vom Server, darum stören falsch gehende Handys nicht. */
 const Online = (() => {
   const $ = id => document.getElementById(id), el = (t, k, x) => { const e = document.createElement(t); if (k) e.className = k; if (x !== undefined) e.textContent = x; if (t === 'button') e.type = 'button'; return e; };
-  const VOR = Liste.TEST ? 'tz-' : 'z-', TAKT = 40000, WEG = 100000, SPIELE = ['menue', 'turm', 'katapult', 'golf', 'alarm', 'laden'];
+  const VOR = Liste.TEST ? 'tz1-' : 'z1-', STILL = /[?&]still\b/.test(location.search), TAKT = 40000, WEG = 100000, SPIELE = ['menue', 'turm', 'katapult', 'golf', 'alarm', 'laden'];
   let leute = [], versatz = 0, wo = () => ['menue', 0], stand = '', zuletzt = 0, zahl = 0, sendet = false, gelesen = 0, da = null, neuer = '', neuBis = 0, ab = false, geh = () => {}, erster = true;
   const ich = () => Liste.merk.name ? Liste.schluessel(Liste.merk.name) : '', jetzt = () => Date.now() + versatz;
   async function lesen() {
@@ -14,7 +14,7 @@ const Online = (() => {
   const anwesend = () => leute.filter(z => !z.fort && jetzt() - z.am < WEG).sort((a, b) => (b.id === ich()) - (a.id === ich()) || b.am - a.am);
   /* Meldung abschicken; geht das schief, weil ein zweites Gerät schneller war, wird nachgelesen und beim nächsten Mal weitergezählt */
   async function melden(fort = false) {
-    const id = ich(); if (!id || sendet) return; const [spiel, wert] = wo(), n = fort ? 1000 : 300 + Math.max(0, SPIELE.indexOf(spiel)) * 100 + Math.max(0, Math.min(99, Math.floor(wert) || 0)); if (!zahl) { await lesen(); } zahl = Math.min(30000, zahl + 1); zuletzt = Date.now(); stand = id + spiel; sendet = true;
+    const id = ich(); if (!id || sendet || STILL) return; const [spiel, wert] = wo(), n = fort ? 1000 : 300 + Math.max(0, SPIELE.indexOf(spiel)) * 100 + Math.max(0, Math.min(99, Math.floor(wert) || 0)); if (!zahl) { await lesen(); } zahl = Math.min(30000, zahl + 1); zuletzt = Date.now(); stand = id + spiel; sendet = true;
     try { const r = await fetch(`${Liste.fern.API}/rekorde/${VOR}${id}.json`, { method: 'PUT', keepalive: true, body: JSON.stringify({ name: Liste.merk.name.slice(0, 16), cm: zahl, katzen: n, am: { '.sv': 'timestamp' } }) }); if (r.ok) { const q = await r.json(); if (q && Number(q.am) > 1e12) versatz = Number(q.am) - Date.now(); const z = leute.find(x => x.id === id), e = { id, name: Liste.merk.name, am: jetzt(), fort, spiel, wert }; if (z) Object.assign(z, e); else leute.push(e); } else if (r.status === 401) await lesen(); } catch { /* später wieder */ } finally { sendet = false; }
   }
   /* Takt: melden, wenn sich das Spiel geändert hat oder die Zeit um ist; lesen nur, wenn die Anzeige zu sehen ist */
