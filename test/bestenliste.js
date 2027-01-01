@@ -10,7 +10,7 @@ const Liste = (() => {
   const API = DATENBANK.replace(/\/+$/, '');
   /* Neue Runde: Zahl erhöhen, dann beginnt die Bestenliste bei null. Alte Türme bleiben in der Datenbank, zählen aber nicht mehr.
      Katzensticks und Kleidung hängen nicht an der Runde. */
-  const RUNDE = 2, FLUGRUNDE = 1, GOLFRUNDE = 1, ALARMRUNDE = 1, VOR = { turm: `${TEST ? 't' : 'r'}${RUNDE}-`, katapult: `${TEST ? 'tk' : 'k'}${FLUGRUNDE}-`, golf: `${TEST ? 'tg' : 'g'}${GOLFRUNDE}-`, alarm: `${TEST ? 'tm' : 'm'}${ALARMRUNDE}-` }, KARTE = `${TEST ? 'tmk' : 'mk'}${ALARMRUNDE}-`, BAHN = `${TEST ? 'tgb' : 'gb'}${GOLFRUNDE}-`, LETZT = `${TEST ? 'tgz' : 'gz'}${GOLFRUNDE}-`, KONTO = TEST ? '_t-' : '';
+  const RUNDE = 2, FLUGRUNDE = 1, GOLFRUNDE = 1, ALARMRUNDE = 2, VOR = { turm: `${TEST ? 't' : 'r'}${RUNDE}-`, katapult: `${TEST ? 'tk' : 'k'}${FLUGRUNDE}-`, golf: `${TEST ? 'tg' : 'g'}${GOLFRUNDE}-`, alarm: `${TEST ? 'tm' : 'm'}${ALARMRUNDE}-` }, KARTE = `${TEST ? 'tmk' : 'mk'}${ALARMRUNDE}-`, BAHN = `${TEST ? 'tgb' : 'gb'}${GOLFRUNDE}-`, LETZT = `${TEST ? 'tgz' : 'gz'}${GOLFRUNDE}-`, KONTO = TEST ? '_t-' : '';
   let spiel = 'turm';
   let sprueche = {}, angriffe = {}, spieler = {};
   let zustand = 'laedt', fern = { turm: [], katapult: [], golf: [], alarm: [] }, bahnen = {}, versuche = {}, letzte = {}, melde = () => {};
