@@ -833,7 +833,7 @@ function menueHinten(T) { const kb = Math.max(1.5, Katapult.grund()); Welten.mal
 let kartenAb = 0;
 function menueKarten(T) {
   if (performance.now() - kartenAb < 33) return; kartenAb = performance.now(); for (const v of document.querySelectorAll('#menue canvas')) {
-    const d = Math.min(window.devicePixelRatio || 1, 2), W = v.clientWidth, H = v.clientHeight; if (!W || !BILD.maja) continue; if (v.width !== Math.round(W * d)) { v.width = Math.round(W * d); v.height = Math.round(H * d); } const g = v.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); const k = H / 128, t = RUHIG.matches ? 1.2 : T;
+    const d = Math.min(window.devicePixelRatio || 1, 2), W = v.clientWidth, H = v.clientHeight; if (!W || H < 2 || !BILD.maja) continue; if (v.width !== Math.round(W * d) || v.height !== Math.round(H * d)) { v.width = Math.round(W * d); v.height = Math.round(H * d); } const g = v.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); const k = H / 128, t = RUHIG.matches ? 1.2 : T;
     const katze = (n, x, y, s, dreh = 0, flip = 0) => { const i = BILD[n] && BILD[n].base, m = MASSE[n]; if (!i) return; g.save(); g.translate(x, y - 22 * s); g.rotate(dreh); g.translate(0, 22 * s); g.scale(flip ? -s : s, s); if (n === 'avi' && BILD.schwanz) { const z = MASSE.schwanz; g.drawImage(BILD.schwanz.base, -16.35 - z.ax, -6.8 - z.ay, z.w, z.h); } g.drawImage(i, -m.ax, -m.ay, m.w, m.h); g.restore(); };
     if (v.dataset.sp === 'golf') Golf.menuekarte(g, W, H, t, katze); else if (v.dataset.sp === 'alarm') Alarm.menuekarte(g, W, H, t, katze);
     else if (v.dataset.sp === 'turm') {
